@@ -87,6 +87,7 @@ def send(selection, start, stream=None, verify_only=False, deliver=forward):
 
 def private_stream(verify_only, deliver=forward):
     with HTTPServer(("127.0.0.1",0), Fixture) as server:
+        print("Fixture port", server.server_port, flush=True)
         url = f"http://127.0.0.1:{server.server_port}/LAB_PRIVATE_SENTINEL"
         request = Request(url, headers={"Cookie":"lab=LAB_PRIVATE_SENTINEL"})
         threading.Thread(target=server.handle_request, daemon=True).start()
