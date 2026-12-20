@@ -1,3 +1,5 @@
+import argparse
+import socket
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import secrets
@@ -22,7 +24,16 @@ class Stream(BaseHTTPRequestHandler):
         self.send_header("Content-Type","video/mp4")
         self.send_header("Cache-Control","no-store")
         self.end_headers()
-        private_stream(False, self.deliver)
+        if self.server.browser:
+            with socket.create_server(("127.0.0.1", 18764)) as listener:
+                listener.settimeout(6)
+                browser, _ = listener.accept()
+                with browser:
+                    browser.settimeout(5)
+                    while chunk := browser.recv(65536):
+                        self.wfile.write(chunk)
+        else:
+            private_stream(False, self.deliver)
         self.server.success = True
 
     def deliver(self, chunks):
@@ -34,10 +45,14 @@ class Stream(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--browser", action="store_true")
+    args = parser.parse_args()
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_3
     context.load_cert_chain(PAIR/"res/raw/host.pem", PAIR/"host.key")
     with HTTPServer(("127.0.0.1",18766), Stream) as server:
+        server.browser = args.browser
         server.socket = context.wrap_socket(server.socket,server_side=True)
         server.code = (PAIR/"assets/approval").read_bytes().strip()
         if len(server.code) != 64:
