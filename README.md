@@ -1,6 +1,9 @@
 # Casting one video from Brave
 
-Feasibility experiments, 20 December 2026. **Keep testing element capture and WebRTC. Do not select a production architecture yet.** The most promising result is an Android phone emulator running an unpacked MV3 content script against a cookie-gated video. A separate Linux process using FCast's WebRTC receiver code decoded both tracks. A stock TV session is still unproven.
+Feasibility experiments, 20 December 2026. **Production architecture remains open.** Two separate receiver paths worked in controlled tests.
+
+- The [dedicated Android TV experiment](native/README.md) received video from Android Files, Linux mpv, and Brave on both platforms. Direct TLS from Linux to the TV emulator passed the controlled network check. Android used a test bridge. See [native and browser reproduction steps](native/RUN.md).
+- The WebRTC tests below sent a cookie-gated video from an Android phone emulator running an unpacked MV3 content script to a Linux process using FCast's WebRTC receiver code. A stock FCast TV session remains unproven.
 
 ## What ran
 
