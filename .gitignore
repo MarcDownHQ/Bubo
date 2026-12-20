@@ -2,3 +2,6 @@ media/
 __pycache__/
 *.jsonl
 node_modules/
+.local-lab/
+native/.gradle/
+native/**/build/
