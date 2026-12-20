@@ -23,6 +23,7 @@ import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 
+@androidx.media3.common.util.UnstableApi
 public final class Sender extends Activity {
     private static final String TAG = "ElementSender";
     private TextView status;

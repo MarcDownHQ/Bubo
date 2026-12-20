@@ -33,11 +33,14 @@ import androidx.media3.exoplayer.audio.TeeAudioProcessor;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.extractor.mp4.FragmentedMp4Extractor;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
+@androidx.media3.common.util.UnstableApi
 public final class Receiver extends Activity {
     private static final String TAG = "ElementReceiver";
     private Button button;
@@ -183,9 +186,11 @@ public final class Receiver extends Activity {
             request.setReadTimeout(7000);
             request.setInstanceFollowRedirects(false);
             request.setUseCaches(false);
-            try (InputStream code = getAssets().open("approval")) {
-                request.setRequestProperty("X-Lab-Code", new String(code.readAllBytes(),
-                    java.nio.charset.StandardCharsets.US_ASCII).trim());
+            try (BufferedReader code = new BufferedReader(new InputStreamReader(
+                    getAssets().open("approval"), java.nio.charset.StandardCharsets.US_ASCII))) {
+                String token = code.readLine();
+                if (token == null || !token.matches("[0-9a-f]{64}")) throw new IOException("Invalid approval");
+                request.setRequestProperty("X-Lab-Code", token);
             }
             if (request.getResponseCode() != 200) throw new IOException("Sender refused playback");
             media = request.getInputStream();
