@@ -53,7 +53,7 @@ async function inspect(input) {
   await sink.play()
   const bins = new Float32Array(analyser.frequencyBinCount)
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 1
+  canvas.width = canvas.height = 16
   const ctx = canvas.getContext('2d', {willReadFrequently:true})
   const samples = []
   for (let i=0; i<5; i++) {
@@ -63,11 +63,57 @@ async function inspect(input) {
       const index = Math.round(hz * analyser.fftSize / context.sampleRate)
       return Math.round(Math.max(-150, ...bins.slice(index-2,index+3)))
     }
-    ctx.drawImage(sink, 15,15,1,1,0,0,1,1)
-    const [r,g,b] = ctx.getImageData(0,0,1,1).data
+    ctx.drawImage(sink, 15,15,16,16,0,0,16,16)
+    const pixels = ctx.getImageData(0,0,16,16).data
+    const [r,g,b] = [0,1,2].map(channel => pixels.filter((_,i)=>i%4 === channel).sort()[128])
     samples.push([level(440),level(1200),r,g,b])
   }
   return samples
+}
+
+async function describe(peer, description) {
+  await peer.setLocalDescription(description)
+  if (peer.iceGatheringState !== 'complete') {
+    await new Promise((resolve,reject) => {
+      const timer = setTimeout(() => reject(Error('ICE gathering timeout')), 6000)
+      peer.onicegatheringstatechange = () => {
+        if (peer.iceGatheringState === 'complete') {
+          clearTimeout(timer)
+          resolve()
+        }
+      }
+    })
+  }
+  return peer.localDescription
+}
+
+async function loopback() {
+  const sender = new RTCPeerConnection({iceServers:[]})
+  const receiver = new RTCPeerConnection({iceServers:[]})
+  peers.push(sender,receiver)
+  const remote = new MediaStream()
+  receiver.ontrack = event => remote.addTrack(event.track)
+  for (const track of stream.getTracks())
+    sender.addTransceiver(track, {direction:'sendonly', streams:[stream]})
+  await receiver.setRemoteDescription(await describe(sender, await sender.createOffer()))
+  await sender.setRemoteDescription(await describe(receiver, await receiver.createAnswer()))
+  return remote
+}
+
+async function stats() {
+  const result = []
+  for (const peer of peers) {
+    const report = await peer.getStats()
+    for (const row of report.values()) {
+      if (!['inbound-rtp','outbound-rtp'].includes(row.type)) continue
+      const {type,kind,framesEncoded,framesDecoded,frameWidth,frameHeight,framesPerSecond,
+        encoderImplementation,powerEfficientEncoder,totalAudioEnergy,packetsReceived} = row
+      result.push({type,kind,framesEncoded,framesDecoded,frameWidth,frameHeight,framesPerSecond,
+        encoderImplementation,powerEfficientEncoder,totalAudioEnergy,packetsReceived,
+        codec:report.get(row.codecId)?.mimeType})
+    }
+  }
+  return result
 }
 
 async function run(rtc) {
@@ -86,8 +132,9 @@ async function run(rtc) {
   if (stream.getAudioTracks().length !== 1 || stream.getVideoTracks().length !== 1)
     throw Error('Expected one audio and one video track')
   main.muted = true
-  const samples = await inspect(stream)
-  await log({rtc,samples,otherTime:other.currentTime,localMuted:main.muted})
+  const input = rtc ? await loopback() : stream
+  const samples = await Promise.race([inspect(input),sleep(9000).then(()=>{throw Error('No decoded media')})])
+  await log({rtc,samples,stats:await stats(),otherTime:other.currentTime,localMuted:main.muted})
   stop()
 }
 
@@ -96,5 +143,6 @@ function fail(error) {
   stop()
 }
 document.querySelector('#capture').onclick = () => run(false).catch(fail)
+document.querySelector('#rtc').onclick = () => run(true).catch(fail)
 document.querySelector('#stop').onclick = stop
 prepare().catch(fail)
