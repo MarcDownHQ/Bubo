@@ -87,7 +87,13 @@ fn browser_media() {
             tick += 1;
             eprintln!("t={tick} {:?}", *counts.lock());
         }
-        if start.elapsed() >= Duration::from_secs(8) {
+        if start.elapsed()
+            >= Duration::from_secs(if std::env::var_os("LONG_TEST").is_some() {
+                23
+            } else {
+                8
+            })
+        {
             break;
         }
         std::thread::sleep(Duration::from_millis(20));

@@ -35,7 +35,7 @@ class Lab(BaseHTTPRequestHandler):
                              Set_Cookie="lab=ok; HttpOnly; SameSite=Strict; Path=/")
         if path == "/probe.js":
             return self.send(200, (ROOT / "probe.js").read_bytes(), "text/javascript")
-        match = re.fullmatch(r"/(cors/|private/)?(main\.mp4|other\.mp4|main\.webm|fragmented\.mp4)", path)
+        match = re.fullmatch(r"/(cors/|private/)?(main\.mp4|other\.mp4|other\.webm|hd\.mp4|main\.webm|fragmented\.mp4)", path)
         if not match:
             return self.send(404)
         authorized = "lab=ok" in self.headers.get("Cookie", "").split("; ")
@@ -64,6 +64,7 @@ class Lab(BaseHTTPRequestHandler):
                 and self.headers.get("Host") == "127.0.0.1:18761"):
             return self.send(403)
         with subprocess.Popen([os.environ["FCAST_PROBE"], "--nocapture"],
+                              env={**os.environ, **({"LONG_TEST":"1"} if self.headers.get("X-Long") == "1" else {})},
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE) as test:
             test.stdin.write(self.rfile.read(size))
             test.stdin.close()
@@ -73,7 +74,7 @@ class Lab(BaseHTTPRequestHandler):
                     break
             else:
                 self.send(502)
-            print(json.dumps({"fcastExit": test.wait(timeout=12)}), flush=True)
+            print(json.dumps({"fcastExit": test.wait(timeout=30)}), flush=True)
 
     def do_POST(self):
         if self.path == "/fcast":

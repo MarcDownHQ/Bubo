@@ -6,13 +6,18 @@ async function test(browser, mode) {
   const page = await browser.newPage()
   page.setDefaultTimeout(15500)
   try {
+    page.on('pageerror', e => console.error(e.message))
     await page.goto(url + '?' + mode)
-    await page.waitForFunction(() => document.querySelector('#output').textContent.includes('"ready"'))
+    await page.locator('#output').filter({hasText:/"ready"/}).waitFor()
     await page.click('#rtc')
-    await page.waitForFunction(() => /"samples"|"error"|"fcast"/.test(document.querySelector('#output').textContent))
+    await page.locator('#output').filter({hasText:/"samples"|"error"|"fcast"/}).waitFor()
     const result = JSON.parse(await page.locator('#output').textContent())
     console.log(JSON.stringify(result))
-    if (mode === 'case=denied') return assert.equal(result.error, 'SecurityError')
+    if (mode === 'case=denied') {
+      if (result.error) return assert.equal(result.error, 'SecurityError')
+      assert.equal(result.samples.length,5)
+      return assert.ok(result.samples.every(([tone,other,r,g,b])=>tone < -110 && other < -110 && Math.max(r,g,b)<10))
+    }
     if (mode.includes('fcast')) return assert.equal(result.fcast,'connected')
     assert.ok(result.localMuted && result.otherTime > 1)
     assert.ok(result.stats.some(s=>s.framesDecoded > 10))

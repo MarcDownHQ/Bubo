@@ -16,6 +16,7 @@ function log(data) {
 }
 
 async function prepare() {
+  if (mode === 'webm') other.src = '/other.webm'
   if (mode === 'cors') main.crossOrigin = 'anonymous'
   if (mode === 'blob') main.src = URL.createObjectURL(await (await fetch('/main.mp4')).blob())
   else if (mode === 'mse') {
@@ -27,7 +28,7 @@ async function prepare() {
     await new Promise(resolve => buffer.onupdateend = resolve)
     source.endOfStream()
   } else main.src = ({
-    cors: foreign + '/cors/main.mp4', denied: foreign + '/main.mp4',
+    hd: '/hd.mp4', cors: foreign + '/cors/main.mp4', denied: foreign + '/main.mp4',
     private: '/private/main.mp4', webm:'/main.webm'
   })[mode] || '/main.mp4'
   await log({ready:true, ua:navigator.userAgent, capture:typeof main.captureStream, moz:typeof main.mozCaptureStream})
@@ -102,10 +103,10 @@ async function fcast() {
   const mdns = (offer.sdp.match(names) || []).length
   await log({mdns,omit:params.has('omit')})
   const sdp = params.has('omit') ? offer.sdp.replace(names,'') : offer.sdp
-  const response = await fetch('/fcast', {method:'POST',headers:{'Content-Type':'application/sdp'},body:sdp})
+  const response = await fetch('/fcast', {method:'POST',headers:{'Content-Type':'application/sdp','X-Long':params.has('background')?'1':'0'},body:sdp})
   if (!response.ok) throw Error('Receiver probe unavailable')
   await sender.setRemoteDescription({type:'answer',sdp:await response.text()})
-  await sleep(6500)
+  await sleep(params.has('background') ? 21000 : 6500)
   await log({fcast:sender.connectionState,stats:await stats()})
   stop()
 }
@@ -145,7 +146,8 @@ async function run(rtc) {
   document.querySelectorAll('#capture,#rtc').forEach(button => button.disabled = true)
   originalMute = main.muted
   context = new AudioContext()
-  await Promise.all([context.resume(), main.play(), other.play()])
+  await Promise.all([context.resume(), main.play(), params.has('background') ? null : other.play()])
+  if (!active) return
   if (main.mediaKeys) throw Error('Protected media')
   const capture = main.captureStream || main.mozCaptureStream
   if (!capture) throw Error('Element capture unavailable')
@@ -169,4 +171,8 @@ function fail(error) {
 document.querySelector('#capture').onclick = event => event.isTrusted && run(false).catch(fail)
 document.querySelector('#rtc').onclick = event => event.isTrusted && run(true).catch(fail)
 document.querySelector('#stop').onclick = stop
+document.addEventListener('visibilitychange', () => {
+  if (active) log({visibility:document.visibilityState, time:main.currentTime, paused:main.paused})
+})
+window.addEventListener('pagehide',stop)
 prepare().catch(fail)
