@@ -60,7 +60,7 @@ class Fixture(BaseHTTPRequestHandler):
                 self.wfile.write(chunk)
 
 
-def send(selection, start, stream=None, verify_only=False):
+def send(selection, start, stream=None, verify_only=False, deliver=forward):
     args = ["ffmpeg", "-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe",
             "-i", "pipe:0" if stream else str(SOURCE)]
     if start:
@@ -76,7 +76,7 @@ def send(selection, start, stream=None, verify_only=False):
             worker = threading.Thread(target=pump)
             worker.start()
         chunks = iter(lambda:process.stdout.read(65536), b"")
-        data = b"".join(chunks) if verify_only else forward(chunks)
+        data = b"".join(chunks) if verify_only else deliver(chunks)
         if stream:
             worker.join()
         if process.wait():
@@ -85,13 +85,13 @@ def send(selection, start, stream=None, verify_only=False):
         raise ValueError("Relative timestamp spread exceeds 1 ms")
 
 
-def private_stream(verify_only):
+def private_stream(verify_only, deliver=forward):
     with HTTPServer(("127.0.0.1",0), Fixture) as server:
         url = f"http://127.0.0.1:{server.server_port}/LAB_PRIVATE_SENTINEL"
         request = Request(url, headers={"Cookie":"lab=LAB_PRIVATE_SENTINEL"})
         threading.Thread(target=server.handle_request, daemon=True).start()
         with build_opener(ProxyHandler({})).open(request, timeout=10) as response:
-            send((0,1), 0, response, verify_only)
+            send((0,1), 0, response, verify_only, deliver)
 
 
 if __name__ == "__main__":

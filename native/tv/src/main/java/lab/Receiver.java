@@ -1,6 +1,9 @@
 package lab;
 
 import android.app.Activity;
+import org.elementlab.tv.BuildConfig;
+import java.net.URL;
+import javax.net.ssl.HttpsURLConnection;
 import android.content.Context;
 import android.net.LocalServerSocket;
 import android.net.LocalSocket;
@@ -52,14 +55,19 @@ public final class Receiver extends Activity {
         surface = new SurfaceView(this);
         root.addView(surface);
         button = new Button(this);
-        button.setText("Allow one USB test stream");
+        button.setText(prompt());
         button.setOnClickListener(v -> {
             if (server != null || player != null) reset("Allow another test");
+            else if (BuildConfig.DIRECT) play(new Direct());
             else listen();
         });
         root.addView(button, new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         setContentView(root);
         button.requestFocus();
+    }
+
+    private String prompt() {
+        return BuildConfig.DIRECT ? "Play paired Linux stream" : "Allow one USB test stream";
     }
 
     private void listen() {
@@ -161,8 +169,37 @@ public final class Receiver extends Activity {
     }
 
     @Override protected void onStop() {
-        reset("Allow one USB test stream");
+        reset(prompt());
         super.onStop();
+    }
+
+    private final class Direct implements DataSource {
+        private HttpsURLConnection request;
+        private InputStream media;
+        @Override public long open(DataSpec spec) throws IOException {
+            if (request != null || spec.position != 0) throw new IOException("Stream is sequential");
+            request = (HttpsURLConnection) new URL("https://10.0.2.2:18766/media").openConnection();
+            request.setConnectTimeout(4000);
+            request.setReadTimeout(7000);
+            request.setInstanceFollowRedirects(false);
+            request.setUseCaches(false);
+            try (InputStream code = getAssets().open("approval")) {
+                request.setRequestProperty("X-Lab-Code", new String(code.readAllBytes(),
+                    java.nio.charset.StandardCharsets.US_ASCII).trim());
+            }
+            if (request.getResponseCode() != 200) throw new IOException("Sender refused playback");
+            media = request.getInputStream();
+            return C.LENGTH_UNSET;
+        }
+        @Override public int read(byte[] b, int offset, int length) throws IOException {
+            return media.read(b,offset,length);
+        }
+        @Override public Uri getUri() { return Pipe.ID; }
+        @Override public void close() {
+            Receiver.close(media);
+            if (request != null) request.disconnect();
+        }
+        @Override public void addTransferListener(TransferListener listener) {}
     }
 
     private static final class Pipe implements DataSource {
