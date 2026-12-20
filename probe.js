@@ -59,7 +59,7 @@ function stop() {
   sink.srcObject = null
   other.pause()
   if (originalMute !== undefined) main.muted = originalMute
-  document.querySelectorAll('button').forEach(button => button.disabled = false)
+
 }
 
 async function inspect(input) {
@@ -117,6 +117,7 @@ async function fcast() {
   const names = /^a=candidate:[^\r\n]*\.local \d+ typ host[^\r\n]*\r\n/gm
   const mdns = (offer.sdp.match(names) || []).length
   await log({mdns,omit:params.has('omit')})
+  if (!active) return
   const sdp = params.has('omit') ? offer.sdp.replace(names,'') : offer.sdp
   const response = await fetch('/fcast', {method:'POST',headers:{'Content-Type':'application/sdp','X-Long':params.has('background')?'1':'0'},body:sdp})
   if (!response.ok) throw Error('Receiver probe unavailable')
@@ -130,6 +131,7 @@ async function fcast() {
     await video.setParameters(settings)
   }
   await sleep(params.has('background') ? 21000 : 6500)
+  if (!active) return
   await log({fcast:sender.connectionState,stats:await stats()})
   stop()
 }
@@ -163,6 +165,19 @@ async function stats() {
   return result
 }
 
+async function changeSource() {
+  const initial = stream.getTracks()
+  const events = []
+  stream.onaddtrack = e => events.push('added ' + e.track.kind)
+  stream.onremovetrack = e => events.push('removed ' + e.track.kind)
+  main.src = '/main.webm'
+  await main.play()
+  await sleep(900)
+  if (active) await log({events, prior:initial.map(t=>t.readyState),
+    current:stream.getTracks().map(t=>[t.kind,t.readyState,initial.includes(t)])})
+  initial.forEach(t=>t.stop())
+}
+
 async function run(rtc) {
   if (active) return
   active = true
@@ -178,12 +193,16 @@ async function run(rtc) {
   const tracks = stream.getTracks().map(t=>[t.kind,t.readyState,t.muted])
   const {width,height,frameRate} = stream.getVideoTracks()[0]?.getSettings() || {}
   await log({rtc,tracks,width,height,frameRate})
+  if (!active) return
   if (stream.getAudioTracks().length !== 1 || stream.getVideoTracks().length !== 1)
     throw Error('Expected one audio and one video track')
   main.muted = true
+  if (mode === 'change') return changeSource()
   if (rtc && params.has('fcast')) return fcast()
   const input = rtc ? await loopback() : stream
+  if (!active) return
   const samples = await Promise.race([inspect(input),sleep(9000).then(()=>{throw Error('No decoded media')})])
+  if (!active) return
   await log({rtc,samples,stats:await stats(),otherTime:other.currentTime,localMuted:main.muted})
   stop()
 }
@@ -192,8 +211,19 @@ function fail(error) {
   log({error:error.name, message:error.message})
   stop()
 }
-document.querySelector('#capture').onclick = event => event.isTrusted && run(false).catch(fail)
-document.querySelector('#rtc').onclick = event => event.isTrusted && run(true).catch(fail)
+for (const button of document.querySelectorAll('#capture,#rtc')) {
+  button.onclick = async event => {
+    if (!event.isTrusted || active) return
+    try {
+      await run(button.id === 'rtc')
+    } catch (error) {
+      if (active) fail(error)
+    } finally {
+      if (active) stop()
+      document.querySelectorAll('#capture,#rtc').forEach(b=>b.disabled = false)
+    }
+  }
+}
 document.querySelector('#stop').onclick = stop
 document.addEventListener('visibilitychange', () => {
   if (active) log({visibility:document.visibilityState, time:main.currentTime, paused:main.paused})
