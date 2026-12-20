@@ -24,6 +24,13 @@ fn browser_media() {
     let pipeline = gst::Pipeline::new();
     let errors = common::bus_errors(&pipeline);
     let counts = Arc::new(parking_lot::Mutex::new([0u64; 4]));
+    pipeline.connect_deep_element_added(|_, _, element| {
+        for option in ["request-keyframe", "wait-for-keyframe"] {
+            if element.has_property_with_type(option, bool::static_type()) {
+                element.set_property(option, true);
+            }
+        }
+    });
     pipeline.add(&src).unwrap();
     let weak = pipeline.downgrade();
     let totals = counts.clone();
@@ -76,6 +83,7 @@ fn browser_media() {
     let start = Instant::now();
     loop {
         if let Ok(error) = errors.try_recv() {
+            let _ = pipeline.set_state(gst::State::Null);
             panic!("receiver error {error}");
         }
         if let Ok(InternalMessage::Answer { sdp }) = answers.try_recv() {
