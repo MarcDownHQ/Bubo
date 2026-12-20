@@ -9,4 +9,4 @@
 <p><button id="capture">Capture only</button><button id="rtc">Test WebRTC</button><button id="stop">Stop</button></p>
 <video id="sink" playsinline muted></video>
 <pre id="output"></pre>
-<script src="/probe.js"></script>
+<script>if (!location.search.startsWith("?extension")) { const script = document.createElement("script"); script.src = "/probe.js"; document.head.append(script) }</script>

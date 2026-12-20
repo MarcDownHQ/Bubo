@@ -2,13 +2,15 @@ const main = document.querySelector('#main')
 const other = document.querySelector('#other')
 const sink = document.querySelector('#sink')
 const params = new URLSearchParams(location.search)
+const extension = !!globalThis.chrome?.runtime?.id
+if (extension) document.querySelector('h2').textContent = 'MV3 content script'
 const mode = params.get('case') || 'mp4'
 const foreign = 'http://127.0.0.1:18762'
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 let stream, context, originalMute, peers = [], active = false
 
 function log(data) {
-  const entry = {mode, ...data}
+  const entry = {mode, extension, ...data}
   document.querySelector('#output').textContent = JSON.stringify(entry, null, 2)
   return fetch('/result', {method:'POST', body:JSON.stringify(entry), keepalive:true})
 }
@@ -164,7 +166,7 @@ function fail(error) {
   log({error:error.name, message:error.message})
   stop()
 }
-document.querySelector('#capture').onclick = () => run(false).catch(fail)
-document.querySelector('#rtc').onclick = () => run(true).catch(fail)
+document.querySelector('#capture').onclick = event => event.isTrusted && run(false).catch(fail)
+document.querySelector('#rtc').onclick = event => event.isTrusted && run(true).catch(fail)
 document.querySelector('#stop').onclick = stop
 prepare().catch(fail)
