@@ -87,6 +87,27 @@ async function describe(peer, description) {
   return peer.localDescription
 }
 
+async function fcast() {
+  const sender = new RTCPeerConnection({iceServers:[], bundlePolicy:'max-bundle'})
+  peers.push(sender)
+  for (const track of stream.getTracks()) {
+    const transceiver = sender.addTransceiver(track, {direction:'sendonly', streams:[stream]})
+    const codecs = RTCRtpSender.getCapabilities(track.kind).codecs
+    transceiver.setCodecPreferences(codecs.filter(c => ['video/vp8','audio/opus'].includes(c.mimeType.toLowerCase())))
+  }
+  const offer = await describe(sender, await sender.createOffer())
+  const names = /^a=candidate:[^\r\n]*\.local \d+ typ host[^\r\n]*\r\n/gm
+  const mdns = (offer.sdp.match(names) || []).length
+  await log({mdns,omit:params.has('omit')})
+  const sdp = params.has('omit') ? offer.sdp.replace(names,'') : offer.sdp
+  const response = await fetch('/fcast', {method:'POST',headers:{'Content-Type':'application/sdp'},body:sdp})
+  if (!response.ok) throw Error('Receiver probe unavailable')
+  await sender.setRemoteDescription({type:'answer',sdp:await response.text()})
+  await sleep(6500)
+  await log({fcast:sender.connectionState,stats:await stats()})
+  stop()
+}
+
 async function loopback() {
   const sender = new RTCPeerConnection({iceServers:[]})
   const receiver = new RTCPeerConnection({iceServers:[]})
@@ -132,6 +153,7 @@ async function run(rtc) {
   if (stream.getAudioTracks().length !== 1 || stream.getVideoTracks().length !== 1)
     throw Error('Expected one audio and one video track')
   main.muted = true
+  if (rtc && params.has('fcast')) return fcast()
   const input = rtc ? await loopback() : stream
   const samples = await Promise.race([inspect(input),sleep(9000).then(()=>{throw Error('No decoded media')})])
   await log({rtc,samples,stats:await stats(),otherTime:other.currentTime,localMuted:main.muted})

@@ -1,5 +1,7 @@
 import json
 import re
+import subprocess
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -51,7 +53,28 @@ class Lab(BaseHTTPRequestHandler):
             data = data[start:end+1]
         self.send(206 if requested else 200, data, "video/" + path.split(".")[-1], **headers)
 
+    def fcast(self):
+        size = int(self.headers.get("Content-Length", "0"))
+        if not (os.getenv("FCAST_PROBE") and 0 < size < 65536
+                and self.headers.get("Origin") == ORIGIN
+                and self.headers.get("Content-Type") == "application/sdp"
+                and self.headers.get("Host") == "127.0.0.1:18761"):
+            return self.send(403)
+        with subprocess.Popen([os.environ["FCAST_PROBE"], "--nocapture"],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE) as test:
+            test.stdin.write(self.rfile.read(size))
+            test.stdin.close()
+            for line in test.stdout:
+                if line.startswith(b"ANSWER "):
+                    self.send(200, test.stdout.read(int(line.split()[1])), "application/sdp")
+                    break
+            else:
+                self.send(502)
+            print(json.dumps({"fcastExit": test.wait(timeout=12)}), flush=True)
+
     def do_POST(self):
+        if self.path == "/fcast":
+            return self.fcast()
         if self.path != "/result" or self.headers.get("Origin") != ORIGIN:
             return self.send(403)
         length = int(self.headers.get("Content-Length", "0"))
