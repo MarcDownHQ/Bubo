@@ -5,4 +5,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = 'track-lab'
-include ':tv'
+include ':tv', ':phone'
