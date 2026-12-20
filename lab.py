@@ -35,6 +35,16 @@ class Lab(BaseHTTPRequestHandler):
                              Set_Cookie="lab=ok; HttpOnly; SameSite=Strict; Path=/")
         if path == "/probe.js":
             return self.send(200, (ROOT / "probe.js").read_bytes(), "text/javascript")
+        scripts = {"/hls.js": "hls.js/dist/hls.min.js", "/dash.js": "dashjs/dist/modern/umd/dash.all.min.js"}
+        if path in scripts:
+            return self.send(200, (ROOT / "node_modules" / scripts[path]).read_bytes(), "text/javascript")
+        if re.fullmatch(r"/(demo\.mpd|(?:master|media_[01]|live)\.m3u8|live\d+\.ts|init-stream[01]\.m4s|chunk-stream[01]-\d+\.m4s)", path):
+            mime = {"mpd": "application/dash+xml", "m3u8": "application/vnd.apple.mpegurl",
+                    "ts": "video/mp2t", "m4s": "video/mp4"}[path.split(".")[-1]]
+            try:
+                return self.send(200, (ROOT / "media" / path[1:]).read_bytes(), mime)
+            except FileNotFoundError:
+                return self.send(404)
         match = re.fullmatch(r"/(cors/|private/)?(main\.mp4|other\.mp4|other\.webm|hd\.mp4|main\.webm|fragmented\.mp4)", path)
         if not match:
             return self.send(404)

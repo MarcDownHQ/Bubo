@@ -18,7 +18,22 @@ function log(data) {
 async function prepare() {
   if (mode === 'webm') other.src = '/other.webm'
   if (mode === 'cors') main.crossOrigin = 'anonymous'
-  if (mode === 'blob') main.src = URL.createObjectURL(await (await fetch('/main.mp4')).blob())
+  if (['dash','hls','live'].includes(mode)) {
+    const script = document.createElement('script')
+    await new Promise((resolve,reject) => {
+      script.onload = resolve
+      script.onerror = () => reject(Error('Install the local test players first'))
+      script.src = mode === 'dash' ? '/dash.js' : '/hls.js'
+      document.head.append(script)
+    })
+    if (mode === 'dash') {
+      dashjs.MediaPlayer().create().initialize(main, location.origin + '/demo.mpd', false)
+    } else {
+      const player = new Hls({enableWorker:false})
+      player.loadSource(mode === 'hls' ? '/master.m3u8' : '/live.m3u8')
+      player.attachMedia(main)
+    }
+  } else if (mode === 'blob') main.src = URL.createObjectURL(await (await fetch('/main.mp4')).blob())
   else if (mode === 'mse') {
     const source = new MediaSource()
     main.src = URL.createObjectURL(source)
