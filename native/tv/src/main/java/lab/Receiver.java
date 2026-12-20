@@ -83,7 +83,10 @@ public final class Receiver extends Activity {
                 }
                 socket.setSoTimeout(10000);
                 runOnUiThread(() -> {
-                    if (pending == server) play(socket);
+                    if (pending == server) {
+                        connection = socket;
+                        play(new Pipe(socket));
+                    }
                     else close(socket);
                 });
             } catch (IOException e) {
@@ -94,10 +97,9 @@ public final class Receiver extends Activity {
         }).start();
     }
 
-    private void play(LocalSocket socket) {
+    private void play(DataSource source) {
         close(server);
         server = null;
-        connection = socket;
         started = SystemClock.elapsedRealtime();
         meter = new Meter();
         DefaultRenderersFactory renderers = new DefaultRenderersFactory(this) {
@@ -123,7 +125,6 @@ public final class Receiver extends Activity {
                 reset("Cannot play this stream. Retry");
             }
         });
-        DataSource source = new Pipe(socket);
         player.setMediaSource(new ProgressiveMediaSource.Factory(() -> source,
                 () -> new FragmentedMp4Extractor[]{new FragmentedMp4Extractor()})
             .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(0))
