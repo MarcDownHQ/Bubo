@@ -106,6 +106,14 @@ async function fcast() {
   const response = await fetch('/fcast', {method:'POST',headers:{'Content-Type':'application/sdp','X-Long':params.has('background')?'1':'0'},body:sdp})
   if (!response.ok) throw Error('Receiver probe unavailable')
   await sender.setRemoteDescription({type:'answer',sdp:await response.text()})
+  if (params.has('resolution')) {
+    const video = sender.getSenders().find(s => s.track.kind === 'video')
+    const settings = video.getParameters()
+    settings.degradationPreference = 'maintain-resolution'
+    settings.encodings[0].maxBitrate = 12000000
+    settings.encodings[0].scaleResolutionDownBy = 1
+    await video.setParameters(settings)
+  }
   await sleep(params.has('background') ? 21000 : 6500)
   await log({fcast:sender.connectionState,stats:await stats()})
   stop()
@@ -131,9 +139,9 @@ async function stats() {
     for (const row of report.values()) {
       if (!['inbound-rtp','outbound-rtp'].includes(row.type)) continue
       const {type,kind,framesEncoded,framesDecoded,frameWidth,frameHeight,framesPerSecond,
-        encoderImplementation,powerEfficientEncoder,totalAudioEnergy,packetsReceived} = row
+        qualityLimitationReason,encoderImplementation,powerEfficientEncoder,totalAudioEnergy,packetsReceived} = row
       result.push({type,kind,framesEncoded,framesDecoded,frameWidth,frameHeight,framesPerSecond,
-        encoderImplementation,powerEfficientEncoder,totalAudioEnergy,packetsReceived,
+        qualityLimitationReason,encoderImplementation,powerEfficientEncoder,totalAudioEnergy,packetsReceived,
         codec:report.get(row.codecId)?.mimeType})
     }
   }
@@ -153,7 +161,8 @@ async function run(rtc) {
   if (!capture) throw Error('Element capture unavailable')
   stream = capture.call(main)
   const tracks = stream.getTracks().map(t=>[t.kind,t.readyState,t.muted])
-  await log({rtc,tracks})
+  const {width,height,frameRate} = stream.getVideoTracks()[0]?.getSettings() || {}
+  await log({rtc,tracks,width,height,frameRate})
   if (stream.getAudioTracks().length !== 1 || stream.getVideoTracks().length !== 1)
     throw Error('Expected one audio and one video track')
   main.muted = true
