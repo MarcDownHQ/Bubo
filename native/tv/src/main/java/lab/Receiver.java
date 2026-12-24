@@ -17,16 +17,20 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import androidx.media3.common.C;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.TransferListener;
 import androidx.media3.exoplayer.DecoderCounters;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.audio.AudioCapabilities;
 import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.audio.TeeAudioProcessor;
@@ -115,18 +119,26 @@ public final class Receiver extends Activity {
         meter = new Meter();
         DefaultRenderersFactory renderers = new DefaultRenderersFactory(this) {
             @Override protected AudioSink buildAudioSink(Context context, boolean floating, boolean params) {
-                return new DefaultAudioSink.Builder(context)
+                return new DefaultAudioSink.Builder()
+                    .setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
                     .setAudioProcessors(new AudioProcessor[]{new TeeAudioProcessor(meter)})
                     .build();
             }
         };
-        player = new ExoPlayer.Builder(this,renderers).build();
+        player = new ExoPlayer.Builder(this,renderers)
+            .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(5000,50000,250,500).build())
+            .build();
         player.setVideoSurfaceView(surface);
         player.setVolume(0.12f);
         player.addListener(new Player.Listener() {
             @Override public void onRenderedFirstFrame() {
                 button.setVisibility(Button.GONE);
                 Log.i(TAG, "firstFrameMs=" + (SystemClock.elapsedRealtime()-started));
+            }
+            @Override public void onTracksChanged(Tracks tracks) {
+                for (Tracks.Group group : tracks.getGroups())
+                    Log.i(TAG, "track " + Format.toLogString(group.getTrackFormat(0))
+                        + " support=" + group.getTrackSupport(0) + " selected=" + group.isSelected());
             }
             @Override public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_ENDED) reset("Playback ended. Allow another test");
@@ -230,6 +242,7 @@ public final class Receiver extends Activity {
         private int rate, channels, count;
         private double x, y, a, b;
         @Override public void flush(int hz, int channelCount, int encoding) {
+            Log.i(TAG, "pcm hz=" + hz + " channels=" + channelCount + " encoding=" + encoding);
             rate = encoding == C.ENCODING_PCM_16BIT ? hz : 0;
             channels = channelCount;
             count = 0;
