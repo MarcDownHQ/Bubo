@@ -5,6 +5,16 @@ Feasibility experiments, 20 December 2026. **Production architecture remains ope
 - The [dedicated Android TV experiment](native/README.md) received video from Android Files, Linux mpv, and Brave on both platforms. Direct TLS from Linux to the TV emulator passed the controlled network check. Android used a test bridge. See [native and browser reproduction steps](native/RUN.md).
 - The WebRTC tests below sent a cookie-gated video from an Android phone emulator running an unpacked MV3 content script to a Linux process using FCast's WebRTC receiver code. A stock FCast TV session remains unproven.
 
+## Capture rule
+
+The first requirement was never to capture a screen, window or app, even as a fallback. On 24 December 2026 the project owner relaxed it. App sharing is allowed **only when the user explicitly chooses it**. The rest still stands.
+
+- Casting a video never turns into app sharing. A video that cannot be captured ends with a message.
+- App sharing has its own button, says what it sends, and limits sound to the chosen app.
+- Desktop, tab and whole-screen capture stay out of scope.
+
+Results since then: [using a site's own Cast button](extension/README.md) and [sharing an app](native/SHARE.md).
+
 ## What ran
 
 The sender selected one HTML video. A second player simultaneously rendered magenta and played a 1200 Hz tone. The selected video had a green patch and a 440 Hz tone. The page muted the selected element after capture. The WebRTC sender got exactly its audio and video tracks. No device, display, tab, window, microphone or system capture API was used. The canvas reads a small patch of the **received** video for measurement only.
