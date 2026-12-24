@@ -25,8 +25,8 @@ Android's dialog says that anything shown or played *in that app* is visible. We
 | Phone locked | Android ended the share 1.6 s later |
 | Shared app closed | Android ended the share |
 | Phone volume | Set to 0 during a share, restored after. Sound still reached the TV |
-| Still screen | Android sends no frames. The sender now asks for one, which cut the longest gap from 8.4 s to 0.34 s |
-| First picture on the TV | 1.6 to 2.2 s. The target of 0.5 s is not met |
+| Still screen | Android sends no frames. The sender now asks for one, which cut the longest gap in the picture from 6.7 s to 0.34 s |
+| First picture on the TV | 1.6 to 2.2 s after the phone connected. The target of 0.5 s is not met |
 
 ## Limits
 
