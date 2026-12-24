@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Element Cast lab",
+  "version": "0.1",
+  "minimum_chrome_version": "111",
+  "host_permissions": ["http://127.0.0.1:18767/*"],
+  "background": {"service_worker": "worker.js"},
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*", "https://shaka-project.github.io/shaka-player-release/*"],
+      "js": ["hook.js"],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["http://127.0.0.1/*", "https://shaka-project.github.io/shaka-player-release/*"],
+      "js": ["cast.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}
