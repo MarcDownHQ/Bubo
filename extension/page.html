@@ -27,7 +27,8 @@ async function steps() {
   source.endOfStream()
 }
 if (query.has('steps')) steps()
-document.querySelector('#play').onclick = () => Promise.all([main.play(), other.play()])
+document.querySelector('#play').onclick = () => Promise.all([main.play(), query.has('solo') || other.play()])
+main.loop = query.has('solo')
 document.querySelector('#remote').onclick = () => main.remote.prompt().catch(e => note('remote ' + e.name))
 window.__onGCastApiAvailable = ok => {
   note('cast sdk ' + ok)
