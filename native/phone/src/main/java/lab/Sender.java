@@ -53,6 +53,10 @@ public final class Sender extends Activity {
             else if (selected != null) start(selected);
         });
         root.addView(cast);
+        Button share = new Button(this);
+        share.setText("Share an app instead");
+        share.setOnClickListener(v -> startActivity(new Intent(this,Share.class)));
+        root.addView(share);
         setContentView(root);
         Intent intent = getIntent();
         if (Intent.ACTION_SEND.equals(intent.getAction())) {
