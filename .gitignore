@@ -3,5 +3,7 @@ __pycache__/
 *.jsonl
 node_modules/
 .local-lab/
-native/.gradle/
-native/**/build/
+.gradle/
+build/
+dist/
+local.properties
