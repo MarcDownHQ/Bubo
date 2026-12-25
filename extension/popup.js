@@ -83,6 +83,7 @@ $('code-form').onsubmit = event => { event.preventDefault(); port.postMessage({t
 $('cancel').onclick = () => port.postMessage({t:'cancel'})
 
 $('link').onclick = async () => {
+  tell('')
   $('link').disabled = true
   try {
     await link(code => {
@@ -105,6 +106,12 @@ $('link').onclick = async () => {
 
 const everywhere = $('everywhere')
 everywhere.onchange = async () => {
+  // Brave on Android never shows the permission prompt over the popup, only over a page.
+  if (everywhere.checked && await android() && !await chrome.tabs.getCurrent()) {
+    everywhere.checked = false
+    await chrome.runtime.openOptionsPage()
+    return window.close()
+  }
   if (everywhere.checked) everywhere.checked = await chrome.permissions.request(EVERYWHERE)
   else await chrome.permissions.remove(EVERYWHERE)
 }

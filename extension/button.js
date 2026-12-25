@@ -24,7 +24,8 @@
       document.documentElement.append(node)
     }
     const {top, right} = video.getBoundingClientRect()
-    node.style.cssText = `all:initial;position:fixed;inset:${Math.max(8, top + 12)}px ${Math.max(8, innerWidth - right + 12)}px auto auto;border:0;padding:0;background:none`
+    const scale = globalThis.elementCastScale()
+    node.style.cssText = `all:initial;position:fixed;zoom:${scale};inset:${Math.max(8, top / scale + 12)}px ${Math.max(8, (innerWidth - right) / scale + 12)}px auto auto;border:0;padding:0;background:none`
     if (!node.matches(':popover-open')) node.showPopover()
     clearTimeout(timer)
     timer = setTimeout(hide, SHOWN_MS)

@@ -20,11 +20,15 @@
   const best = () => videos().filter(video => video.readyState > 1 && area(video) >= MIN_AREA)
     .sort((a, b) => a.paused - b.paused || area(b) - area(a))[0]
 
+  // Phones shrink pages made for desktops, and would shrink our buttons with them.
+  globalThis.elementCastScale = () => matchMedia('(pointer:coarse)').matches ? Math.max(1, innerWidth / screen.width) : 1
+
   function draw(build) {
     const old = panel
     panel = document.createElement('element-cast-panel')
     panel.popover = 'manual'
-    panel.style.cssText = 'all:initial;position:fixed;inset:auto 0 max(16px,env(safe-area-inset-bottom)) 0;margin:auto;padding:0;border:0;background:none;width:min(380px,calc(100vw - 24px));opacity:1!important;visibility:visible!important'
+    const scale = globalThis.elementCastScale()
+    panel.style.cssText = `all:initial;zoom:${scale};position:fixed;inset:auto 0 max(16px,env(safe-area-inset-bottom)) 0;margin:auto;padding:0;border:0;background:none;width:${Math.min(380, innerWidth / scale - 24)}px;opacity:1!important;visibility:visible!important`
     const root = panel.attachShadow({mode:'closed'})
     const style = document.createElement('style')
     style.textContent = `
