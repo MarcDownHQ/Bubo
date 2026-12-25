@@ -2,7 +2,7 @@
   if (globalThis.elementCast) return
   const words = globalThis.elementCastWords
   const port = () => chrome.runtime.connect({name:'cast'})
-  const MIN_AREA = 40000, BETTER_AFTER = 15000
+  const MIN_AREA = 40000, BETTER_AFTER = 15000, SHRINK_AFTER = 5000
   let panel, active
 
   const area = video => {
@@ -37,6 +37,8 @@
       button:hover { filter:brightness(1.12) }
       button:focus-visible, input:focus-visible { outline:3px solid #ffc145; outline-offset:2px }
       button small { display:block; color:#a3afbd; font-size:13px }
+      section.chip { padding:0; width:max-content; margin:auto; border-radius:24px }
+      .chip button { border-radius:24px }
       .row { display:flex; gap:8px; align-items:center }
       .row > :first-child { flex:1; min-width:0 }
       .row button { text-align:center }
@@ -124,12 +126,13 @@
     if (active) return
     const link = port()
     const muted = video.muted
-    let capture, finished = false, ready = false, delay, bar, stale = performance.now()
+    let capture, finished = false, ready = false, delay, bar, shrink, stale = performance.now()
     const say = body => { try { link.postMessage(body) } catch { finish('error') } }
     const finish = reason => {
       if (finished) return
       finished = true
       active = null
+      clearTimeout(shrink)
       capture?.stop()
       for (const [name, run] of Object.entries(listeners)) video.removeEventListener(name, run)
       removeEventListener('pagehide', leave)
@@ -148,7 +151,21 @@
       encrypted:() => finish('protected'),
       volumechange:() => { if (ready && !video.muted) video.muted = true }
     }
-    const show = () => draw(box => {
+    const show = small => draw(box => {
+      clearTimeout(shrink)
+      if (small) {
+        box.className = 'chip'
+        delay = null
+        return void button(box, `On ${tv.name}`, () => show())
+      }
+      if (ready) {
+        const later = () => {
+          clearTimeout(shrink)
+          shrink = setTimeout(() => active && show(true), SHRINK_AFTER)
+        }
+        for (const kind of ['pointermove', 'pointerdown', 'focusin', 'keydown']) box.addEventListener(kind, later)
+        later()
+      }
       const row = add(box, 'div', '', 'row')
       const text = add(row, 'div')
       add(text, 'h2', tv.name)
@@ -182,7 +199,7 @@
         case 'state': {
           if (bar && !bar.matches(':active')) bar.value = body.volume
           const late = (capture.now() - body.position) / 1e6
-          delay.textContent = body.state === 'paused' ? 'Paused' : body.state === 'buffering' ? 'Loading'
+          if (delay) delay.textContent = body.state === 'paused' ? 'Paused' : body.state === 'buffering' ? 'Loading'
             : late >= 0 && late < 60 ? `Playing, ${late.toFixed(1)} s behind this screen` : 'Playing'
           panel.dataset.state = JSON.stringify({...body, late, ...capture.stats})
           if (performance.now() - stale > BETTER_AFTER) {
