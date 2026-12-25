@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Base64;
 import android.util.Log;
+import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
@@ -76,8 +77,8 @@ final class Bridge extends WebSocketServer {
         Client client = clients.get(socket);
         if (client == null) return;
         try {
-            client.hear(new JSONObject(text));
-        } catch (JSONException | IllegalArgumentException | GeneralSecurityException e) {
+            client.hear(Wire.parse(text));
+        } catch (IOException | JSONException | IllegalArgumentException | GeneralSecurityException e) {
             Log.w("ElementCast", "Browser message refused", e);
             socket.close(CloseFrame.PROTOCOL_ERROR);
         }
@@ -113,7 +114,7 @@ final class Bridge extends WebSocketServer {
         private final WebSocket socket;
         private final byte[] own = Pairing.nonce();
         private byte[] theirs;
-        private String key;
+        private String id, key;
         private boolean trusted;
         private Ask ask;
         private Pairer pairer;
@@ -127,7 +128,10 @@ final class Bridge extends WebSocketServer {
 
         synchronized void hear(JSONObject message) throws JSONException, GeneralSecurityException {
             String kind = message.getString("t");
-            if (trusted) command(kind, message);
+            if (trusted) {
+                if (!browsers.contains(id)) throw new GeneralSecurityException("Forgotten");
+                command(kind, message);
+            }
             else if (kind.equals("proof") && key != null) {
                 if (!Pairing.equal(prove(key, "browser", theirs, own), unpack(message.getString("proof")))) throw new GeneralSecurityException("Bad proof");
                 trusted = true;
@@ -144,6 +148,7 @@ final class Bridge extends WebSocketServer {
         }
 
         private void hello(String id) throws GeneralSecurityException {
+            this.id = id;
             key = browsers.getString(id, null);
             if (key == null) say("stranger");
             else say("hello", "v", Wire.VERSION, "nonce", pack(own), "proof", pack(prove(key, "app", theirs, own)));

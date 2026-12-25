@@ -102,7 +102,7 @@ public final class MainActivity extends AppCompatActivity {
             tell(getString(R.string.browser_forgotten));
             draw();
         });
-        take(getIntent());
+        if (state == null) take(getIntent());
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -121,8 +121,10 @@ public final class MainActivity extends AppCompatActivity {
 
     private void castShared() {
         if (shared == null || chosen() == null) return;
-        play(shared);
+        Uri uri = shared;
         shared = null;
+        new MaterialAlertDialogBuilder(this).setMessage(getString(R.string.play_shared, chosen().name))
+            .setPositiveButton(R.string.play, (dialog, which) -> play(uri)).setNegativeButton(R.string.cancel, null).show();
     }
 
     @Override protected void onStart() {

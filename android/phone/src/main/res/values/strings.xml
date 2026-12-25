@@ -17,6 +17,7 @@
     <string name="next">Next</string>
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
+    <string name="play_shared">Play this video on %1$s?</string>
     <string name="play_on">Play on the TV</string>
     <string name="file">Video from this phone</string>
     <string name="share">Share an app</string>

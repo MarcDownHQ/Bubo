@@ -88,17 +88,25 @@ final class Tvs {
     }
 
     Link.Dialer dialer(String id) {
-        return () -> {
-            Seen now;
-            synchronized (seen) { now = seenId(id); }
-            Peers.Peer peer = peers.find(id);
-            InetSocketAddress address = now != null ? now.address
-                : peer != null && !peer.host.isEmpty() ? new InetSocketAddress(InetAddress.getByName(peer.host), peer.port) : null;
-            if (address == null) throw new IOException("No address");
-            Socket socket = dial(address);
-            if (peer != null && now != null && !address.getAddress().getHostAddress().equals(peer.host))
-                peers.save(new Peers.Peer(peer.fingerprint, peer.name, address.getAddress().getHostAddress(), address.getPort()));
-            return socket;
+        return new Link.Dialer() {
+            private InetSocketAddress address;
+
+            @Override public Socket dial() throws IOException {
+                Seen now;
+                synchronized (seen) { now = seenId(id); }
+                Peers.Peer peer = peers.find(id);
+                address = now != null ? now.address
+                    : peer != null && !peer.host.isEmpty() ? new InetSocketAddress(InetAddress.getByName(peer.host), peer.port) : null;
+                if (address == null) throw new IOException("No address");
+                return Tvs.this.dial(address);
+            }
+
+            @Override public void verified() {
+                Peers.Peer peer = peers.find(id);
+                String host = address.getAddress().getHostAddress();
+                if (peer != null && !(host.equals(peer.host) && address.getPort() == peer.port))
+                    peers.save(new Peers.Peer(peer.fingerprint, peer.name, host, address.getPort()));
+            }
         };
     }
 
