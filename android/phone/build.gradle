@@ -22,6 +22,7 @@ android {
             keyPassword System.getenv('ELEMENT_CAST_KEY_PASSWORD')
         }
     }
+    dependenciesInfo { includeInApk = false }
     buildTypes {
         release { signingConfig rootProject.ext.signingFile ? signingConfigs.release : signingConfigs.debug }
     }
