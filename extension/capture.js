@@ -74,7 +74,7 @@ globalThis.elementCastCapture = (() => {
     }
     const stats = {captured:0, skipped:0, hardware:config.hardwareAcceleration === 'prefer-hardware'}
     const alignPicture = aligner(), alignSound = aligner(true)
-    let running = true, held = video.paused, wantKey = true, lastKey = -Infinity, videoTime = 0, soundTime = 0, rate = 0, size = [videoWidth, videoHeight].join()
+    let running = true, held = video.paused, wantKey = true, lastKey = -Infinity, videoTime = 0, soundTime = 0, encodedTime = 0, rate = 0, size = [videoWidth, videoHeight].join()
     const stop = () => {
       if (!running) return
       running = false
@@ -107,6 +107,12 @@ globalThis.elementCastCapture = (() => {
         rate = data.sampleRate
         voices.configure({codec:'opus', sampleRate:rate, numberOfChannels:2, bitrate:160000})
       }
+      // The encoder dates its output by counting samples, so it only notices a gap after a flush.
+      if (Math.abs(data.timestamp - encodedTime) > 10000) {
+        voices.flush().catch(() => {})
+        encodedTime = data.timestamp
+      }
+      encodedTime += data.numberOfFrames * 1e6 / data.sampleRate
       voices.encode(data)
       data.close()
     }
@@ -147,7 +153,12 @@ globalThis.elementCastCapture = (() => {
       spec:{video:{width, height}, ...voice && {audio:{rate:48000, channels:2}}},
       stats, stop,
       keyframe() { wantKey = true },
-      hold(paused) { held = paused; wantKey = true },
+      hold(paused) {
+        held = paused
+        wantKey = true
+        soundTime = 0
+        if (paused && voices) voices.flush().catch(() => {})
+      },
       now:() => videoTime,
       quality(better) {
         const bitrate = Math.round(Math.max(LEAST_BITS, Math.min(MOST_BITS, config.bitrate * (better ? 1.25 : .6))))
