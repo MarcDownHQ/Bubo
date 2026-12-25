@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = 'element-cast'
-include ':core', ':tv'
+include ':core', ':tv', ':phone'

@@ -1,0 +1,53 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/page" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:paddingHorizontal="20dp" android:paddingVertical="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/app"
+            android:textColor="@color/ink" android:textSize="26sp"/>
+        <TextView android:id="@+id/notice" style="@style/Body" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"
+            android:textColor="@color/accent_text" android:visibility="gone"/>
+
+        <com.google.android.material.card.MaterialCardView android:id="@+id/now" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="16dp" android:visibility="gone"
+            app:cardBackgroundColor="@color/raised" app:cardCornerRadius="16dp" app:strokeWidth="0dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <TextView android:id="@+id/now_text" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium" android:textColor="@color/ink" android:textSize="18sp"/>
+                <LinearLayout android:id="@+id/controls" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                    <SeekBar android:id="@+id/position" android:layout_width="match_parent" android:layout_height="48dp" android:contentDescription="@string/position"/>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="@string/back" android:textColor="@color/ink"/>
+                        <com.google.android.material.button.MaterialButton android:id="@+id/toggle" style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="@string/pause" android:textColor="@color/ink"/>
+                        <com.google.android.material.button.MaterialButton android:id="@+id/forward" style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="@string/forward" android:textColor="@color/ink"/>
+                    </LinearLayout>
+                </LinearLayout>
+                <TextView style="@style/Body" android:layout_marginTop="8dp" android:text="@string/volume"/>
+                <SeekBar android:id="@+id/volume" android:layout_width="match_parent" android:layout_height="48dp" android:contentDescription="@string/volume" android:max="100"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/stop" android:layout_width="match_parent"
+                    android:layout_height="56dp" android:text="@string/stop" app:cornerRadius="12dp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView style="@style/Heading" android:text="@string/tvs"/>
+        <LinearLayout android:id="@+id/tvs" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        <TextView android:id="@+id/tvs_none" style="@style/Body" android:text="@string/tvs_none"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/address" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/tv_address" android:textColor="@color/accent_text"/>
+
+        <LinearLayout android:id="@+id/sources" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Heading" android:text="@string/play_on"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/file" style="@style/Action" android:text="@string/file"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/share" style="@style/Action" android:text="@string/share"/>
+            <TextView android:id="@+id/share_help" style="@style/Body" android:layout_marginTop="4dp" android:text="@string/share_help"/>
+        </LinearLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/browser" style="@style/Heading"
+            android:layout_marginBottom="0dp" android:minHeight="48dp" android:text="@string/browser"/>
+        <TextView style="@style/Body" android:text="@string/browser_help"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/forget" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/browser_forget" android:textColor="@color/accent_text" android:visibility="gone"/>
+    </LinearLayout>
+</ScrollView>

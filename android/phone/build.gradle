@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'org.elementcast.phone'
+    compileSdk 36
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    defaultConfig {
+        applicationId 'org.elementcast.phone'
+        minSdk 29
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (rootProject.ext.signingFile) release {
+            storeFile file(rootProject.ext.signingFile)
+            storePassword System.getenv('ELEMENT_CAST_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('ELEMENT_CAST_KEY_ALIAS')
+            keyPassword System.getenv('ELEMENT_CAST_KEY_PASSWORD')
+        }
+    }
+    buildTypes {
+        release { signingConfig rootProject.ext.signingFile ? signingConfigs.release : signingConfigs.debug }
+    }
+}
+
+dependencies {
+    implementation project(':core')
+    implementation 'com.google.android.material:material:1.13.0'
+    implementation 'org.java-websocket:Java-WebSocket:1.6.0'
+}
