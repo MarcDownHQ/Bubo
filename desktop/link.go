@@ -25,6 +25,7 @@ const (
 
 	liveBacklog = int64(1_200_000)
 	maxBacklog  = 24 << 20
+	sendBuffer  = 256 << 10 // Small, so a slow network shows up in the backlog instead of hiding in the kernel.
 )
 
 type failure string
@@ -74,6 +75,9 @@ func (s *store) connect(ctx context.Context, address, ownName string) (*session,
 	plain, err := (&net.Dialer{}).DialContext(ctx, "tcp", address)
 	if err != nil {
 		return nil, failure("unreachable")
+	}
+	if socket, ok := plain.(*net.TCPConn); ok {
+		socket.SetWriteBuffer(sendBuffer)
 	}
 	// The TV is self-signed. Callers compare session.fingerprint with the one saved at pairing.
 	connection := tls.Client(plain, &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS13,

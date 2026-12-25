@@ -37,6 +37,8 @@ public final class Link {
     static final int RETRY_MS = 10_000, SILENCE_MS = 8_000, PING_MS = 2_500;
     static final long LIVE_BACKLOG_US = 1_200_000;
     static final int MAX_BACKLOG = 24 << 20;
+    /** Small, so a slow network shows up in the backlog instead of hiding in the kernel. */
+    static final int SEND_BUFFER = 256 << 10;
 
     private final Identity identity;
     private final String name;
@@ -65,6 +67,7 @@ public final class Link {
             try { plain = dialer.dial(); } catch (IOException e) { throw new Failure("unreachable"); }
             try {
                 plain.setTcpNoDelay(true);
+                plain.setSendBufferSize(SEND_BUFFER);
                 plain.setSoTimeout(SILENCE_MS);
                 socket = identity.secure(plain);
                 wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
