@@ -200,7 +200,7 @@ public final class CastService extends Service {
         if (ask != null) return false;
         ask = next;
         if (screen == null) getSystemService(NotificationManager.class).notify(ASK, new Notification.Builder(this, "ask").setSmallIcon(R.drawable.ic_cast)
-            .setContentTitle(getString(R.string.browser_ask, next.name())).setContentText(getString(R.string.browser_ask_help)).setAutoCancel(true)
+            .setContentTitle(getString(R.string.browser_ask, next.name()) + " " + next.code().substring(0, 3) + " " + next.code().substring(3)).setContentText(getString(R.string.browser_ask_help)).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
         changed();
         return true;

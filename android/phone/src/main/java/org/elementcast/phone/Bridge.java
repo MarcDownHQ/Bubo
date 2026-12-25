@@ -38,6 +38,9 @@ final class Bridge extends WebSocketServer {
 
     record Ask(String name, String code, Runnable allow, Runnable refuse) {}
 
+    /** Android's own loopback address is ::1, which the extension does not use. */
+    private static final InetAddress LOOPBACK = loopback();
+
     private final CastService service;
     private final Tvs tvs;
     private final SharedPreferences browsers;
@@ -45,13 +48,17 @@ final class Bridge extends WebSocketServer {
     private final Runnable announce = () -> clients.values().forEach(Client::list);
 
     Bridge(CastService service) {
-        super(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT), 2, List.of(new Draft_6455(List.of(), MAX_MESSAGE)));
+        super(new InetSocketAddress(LOOPBACK, PORT), 2, List.of(new Draft_6455(List.of(), MAX_MESSAGE)));
         this.service = service;
         tvs = Tvs.of(service);
         browsers = browsers(service);
         setReuseAddr(true);
         setTcpNoDelay(true);
         setDaemon(true);
+    }
+
+    private static InetAddress loopback() {
+        try { return InetAddress.getByAddress(new byte[]{127, 0, 0, 1}); } catch (java.net.UnknownHostException e) { throw new AssertionError(e); }
     }
 
     static SharedPreferences browsers(Context context) { return context.getSharedPreferences("browsers", Context.MODE_PRIVATE); }
