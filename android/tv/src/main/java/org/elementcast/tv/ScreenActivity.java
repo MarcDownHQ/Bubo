@@ -75,15 +75,22 @@ public final class ScreenActivity extends Activity {
         attach();
     }
 
+    /** Settings opens as a side panel on a TV, which pauses this screen without stopping it. */
+    @Override protected void onResume() {
+        super.onResume();
+        if (waitingForPermission && Settings.canDrawOverlays(this)) ReceiverService.settings(this).edit().putBoolean("always", true).apply();
+        waitingForPermission = false;
+        showAuto();
+    }
+
+    private void showAuto() { auto.setText(ReceiverService.alwaysReady(this) ? R.string.open_auto_on : R.string.open_auto_off); }
+
     private void attach() {
         ReceiverService service = ReceiverService.running;
         if (service == null) {
             handler.postDelayed(this::attach, 50);
             return;
         }
-        if (waitingForPermission && Settings.canDrawOverlays(this))
-            ReceiverService.settings(this).edit().putBoolean("always", true).apply();
-        waitingForPermission = false;
         idle(null);
         service.attach(this);
     }
@@ -112,7 +119,7 @@ public final class ScreenActivity extends Activity {
         else if ("unsupported".equals(reason)) help.setText(R.string.ended_unsupported);
         else if ("error".equals(reason)) help.setText(R.string.ended_error);
         else help.setText(R.string.idle_steps);
-        auto.setText(ReceiverService.alwaysReady(this) ? R.string.open_auto_on : R.string.open_auto_off);
+        showAuto();
         findViewById(R.id.devices).requestFocus();
         showAddress();
     }
@@ -257,6 +264,6 @@ public final class ScreenActivity extends Activity {
                 Toast.makeText(this, R.string.open_auto_missing, Toast.LENGTH_LONG).show();
             }
         }
-        auto.setText(ReceiverService.alwaysReady(this) ? R.string.open_auto_on : R.string.open_auto_off);
+        showAuto();
     }
 }
