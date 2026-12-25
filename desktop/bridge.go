@@ -228,10 +228,7 @@ func (b *bridge) start(next message) {
 	}
 	address := func() string {
 		if seen := b.finder.address(target.id()); seen != "" {
-			if seen != target.Address {
-				target.Address = seen
-				b.store.save(target)
-			}
+			return seen
 		}
 		return target.Address
 	}

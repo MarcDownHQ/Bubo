@@ -245,7 +245,8 @@ func (c *cast) stopped() bool {
 }
 
 func (c *cast) open(ctx context.Context) (*session, error) {
-	opened, err := c.store.connect(ctx, c.address(), c.ownName)
+	address := c.address()
+	opened, err := c.store.connect(ctx, address, c.ownName)
 	if err != nil {
 		return nil, err
 	}
@@ -255,6 +256,10 @@ func (c *cast) open(ctx context.Context) (*session, error) {
 	case !opened.paired:
 		err = failure("unpaired")
 	default:
+		if address != c.target.Address {
+			c.target.Address = address
+			c.store.save(c.target)
+		}
 		opened.connection.SetDeadline(time.Now().Add(silence))
 		if err = opened.say(message{"t": "start", "spec": c.spec}); err == nil {
 			_, err = opened.expect("ready")
