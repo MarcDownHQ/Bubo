@@ -1,0 +1,155 @@
+package org.elementcast.tv;
+
+import android.util.Log;
+import androidx.media3.common.util.UnstableApi;
+import java.io.IOException;
+import java.util.Base64;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import javax.net.ssl.SSLSocket;
+import org.elementcast.core.Identity;
+import org.elementcast.core.Pairing;
+import org.elementcast.core.Peers;
+import org.elementcast.core.Wire;
+import org.json.JSONObject;
+
+/** One connected sender. Until it is paired, the only thing it can do is ask to pair. */
+@UnstableApi
+final class Session implements Runnable {
+    private static final int SILENCE_MS = 10_000, PAIRING_MS = 100_000, MAX_NAME = 40;
+
+    private final ReceiverService service;
+    private final SSLSocket socket;
+    private final ExecutorService sender = Executors.newSingleThreadExecutor();
+    private Wire wire;
+    private volatile Playback playback;
+    String fingerprint, name;
+
+    Session(ReceiverService service, SSLSocket socket) {
+        this.service = service;
+        this.socket = socket;
+    }
+
+    @Override public void run() {
+        String reason = "lost";
+        try {
+            socket.setSoTimeout(SILENCE_MS);
+            socket.setTcpNoDelay(true);
+            socket.startHandshake();
+            fingerprint = Identity.peer(socket);
+            wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
+            JSONObject hello = expect("hello");
+            String sent = hello.optString("name").replaceAll("\\p{C}", "").trim();
+            name = sent.isEmpty() ? "?" : sent.substring(0, Math.min(MAX_NAME, sent.length()));
+            Peers.Peer known = service.peers.find(fingerprint);
+            wire.send("hello", "v", Wire.VERSION, "name", service.name(), "paired", known != null);
+            if (hello.optInt("v") != Wire.VERSION) return;
+            if (known == null) pair(); else serve();
+        } catch (IOException | RuntimeException e) {
+            Log.i("ElementCast", "Session closed: " + e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            service.gone(this, reason);
+            close();
+        }
+    }
+
+    private JSONObject expect(String kind) throws IOException {
+        Wire.Frame frame = wire.read();
+        if (!frame.kind().equals(kind)) throw new IOException("Expected " + kind);
+        return frame.json;
+    }
+
+    private void pair() throws IOException, InterruptedException {
+        byte[] commit = Base64.getDecoder().decode(expect("pair").optString("commit"));
+        CompletableFuture<Boolean> answer = new CompletableFuture<>();
+        String refusal = service.beginPairing(this);
+        if (refusal != null) {
+            wire.send("stopped", "reason", refusal);
+            return;
+        }
+        try {
+            byte[] own = Pairing.nonce();
+            wire.send("nonce", "nonce", Base64.getEncoder().encodeToString(own));
+            byte[] theirs = Base64.getDecoder().decode(expect("reveal").optString("nonce"));
+            if (theirs.length != Pairing.NONCE || !Pairing.equal(commit, Pairing.sha256(theirs))) throw new IOException("Bad commitment");
+            service.showPairing(name, Pairing.code(fingerprint, service.fingerprint(), theirs, own), answer);
+            socket.setSoTimeout(PAIRING_MS);
+            expect("confirm");
+            service.confirmPairing();
+            if (answer.get(PAIRING_MS, TimeUnit.MILLISECONDS)) {
+                service.peers.save(new Peers.Peer(fingerprint, name, "", 0));
+                wire.send("paired");
+            } else wire.send("stopped", "reason", "refused");
+        } catch (TimeoutException | java.util.concurrent.ExecutionException e) {
+            wire.send("stopped", "reason", "timeout");
+        } finally {
+            service.endPairing(this);
+        }
+    }
+
+    private void serve() throws IOException, InterruptedException {
+        while (true) {
+            Wire.Frame frame = wire.read();
+            if (frame.type != Wire.JSON) {
+                Playback target = playback;
+                if (target != null && !target.add(frame)) throw new IOException("Sender is flooding");
+                continue;
+            }
+            switch (frame.kind()) {
+                case "ping" -> {}
+                case "start" -> {
+                    JSONObject spec = frame.json.optJSONObject("spec");
+                    String refusal = spec == null || !Playback.supported(spec) ? "unsupported" : service.begin(this, spec);
+                    if (refusal == null) wire.send("ready");
+                    else {
+                        wire.send("stopped", "reason", refusal);
+                        return;
+                    }
+                }
+                case "stop" -> {
+                    service.finish(this, "stopped");
+                    return;
+                }
+                case "end" -> { if (playback != null) playback.end(); }
+                case "flush" -> service.onMain(() -> { if (playback != null) playback.flush(); });
+                case "pause" -> service.main(() -> { if (playback != null) playback.pause(); });
+                case "resume" -> service.main(() -> { if (playback != null) playback.resume(); });
+                case "volume" -> {
+                    double level = Math.max(0, Math.min(1, frame.json.optDouble("level", 0)));
+                    service.main(() -> { if (playback != null) playback.volume(level); });
+                }
+                default -> throw new IOException("Unknown message");
+            }
+        }
+    }
+
+    void attach(Playback next) { playback = next; }
+
+    Playback playback() { return playback; }
+
+    void send(JSONObject message) {
+        try {
+            sender.execute(() -> {
+                try { wire.write(Wire.Frame.json(message)); } catch (IOException e) { close(); }
+            });
+        } catch (RejectedExecutionException ignored) {}
+    }
+
+    void stop(String reason) {
+        send(Wire.message("stopped", "reason", reason));
+        try {
+            sender.execute(this::close);
+        } catch (RejectedExecutionException ignored) {}
+    }
+
+    void close() {
+        sender.shutdown();
+        try { socket.close(); } catch (IOException ignored) {}
+    }
+}

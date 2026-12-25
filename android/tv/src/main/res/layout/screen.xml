@@ -1,0 +1,41 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:background="@color/ground">
+    <FrameLayout android:id="@+id/stage" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="#000" android:visibility="gone">
+        <SurfaceView android:id="@+id/surface" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:layout_gravity="center"/>
+    </FrameLayout>
+    <TextView android:id="@+id/note" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start" android:layout_margin="48dp" android:background="@drawable/button"
+        android:paddingHorizontal="24dp" android:paddingVertical="14dp" android:textColor="@color/ink" android:textSize="20sp"
+        android:visibility="gone"/>
+    <LinearLayout android:id="@+id/idle" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="72dp" android:paddingVertical="48dp">
+        <ImageView android:layout_width="72dp" android:layout_height="72dp" android:layout_marginBottom="28dp"
+            android:contentDescription="@null" android:src="@drawable/ic_cast"/>
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light" android:text="@string/idle_title" android:textColor="@color/ink" android:textSize="48sp"/>
+        <TextView android:id="@+id/help" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="@string/idle_steps" android:textColor="@color/ink" android:textSize="22sp"/>
+        <TextView android:id="@+id/address" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:textColor="@color/quiet" android:textSize="18sp"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="40dp">
+            <Button android:id="@+id/devices" style="@style/Button" android:text="@string/devices"/>
+            <Button android:id="@+id/auto" style="@style/Button" android:layout_marginStart="16dp"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/pairing" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@color/ground" android:gravity="center_vertical" android:orientation="vertical"
+        android:paddingHorizontal="72dp" android:paddingVertical="48dp" android:visibility="gone">
+        <TextView android:id="@+id/who" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/ink" android:textSize="28sp"/>
+        <TextView android:id="@+id/code" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light" android:letterSpacing="0.08" android:textColor="@color/signal" android:textSize="112sp"/>
+        <TextView android:id="@+id/ask" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/ink" android:textSize="22sp"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp">
+            <Button android:id="@+id/allow" style="@style/Button" android:text="@string/allow"/>
+            <Button android:id="@+id/refuse" style="@style/Button" android:layout_marginStart="16dp" android:text="@string/refuse"/>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
