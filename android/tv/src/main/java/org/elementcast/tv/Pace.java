@@ -9,6 +9,7 @@ final class Pace {
 
     float speed(long aheadUs) {
         if (aheadUs > target + 1_500_000) speed = 1.5f;
+        else if (aheadUs > target + 500_000) speed = Math.max(speed, 1.2f);
         else if (aheadUs > target + 150_000) speed = Math.max(speed, 1.08f);
         else if (aheadUs < target + 30_000) speed = 1;
         else if (speed > 1.08f) speed = 1.08f;
