@@ -19,7 +19,10 @@ public final class Link {
         }
     }
 
-    public interface Dialer { Socket dial() throws IOException; }
+    public interface Dialer {
+        Socket dial() throws IOException;
+        default void verified() {}
+    }
 
     public interface Events {
         void ready();
@@ -62,7 +65,7 @@ public final class Link {
         final String fingerprint, tv;
         final boolean paired;
 
-        Session() throws IOException {
+        Session(String expected) throws IOException {
             Socket plain;
             try { plain = dialer.dial(); } catch (IOException e) { throw new Failure("unreachable"); }
             try {
@@ -72,6 +75,7 @@ public final class Link {
                 socket = identity.secure(plain);
                 wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
                 fingerprint = Identity.peer(socket);
+                if (expected != null && !fingerprint.equals(expected)) throw new Failure("identity");
                 wire.send("hello", "v", Wire.VERSION, "name", name);
                 Wire.Frame hello = wire.read();
                 if (!hello.kind().equals("hello")) throw new Failure(hello.kind().equals("stopped") ? hello.json.optString("reason") : "unreachable");
@@ -86,7 +90,7 @@ public final class Link {
     }
 
     public Peers.Peer pair(PairEvents events) throws IOException, InterruptedException {
-        Session session = new Session();
+        Session session = new Session(null);
         try {
             byte[] own = Pairing.nonce();
             session.wire.send("pair", "commit", Base64.getEncoder().encodeToString(Pairing.sha256(own)));
@@ -135,8 +139,8 @@ public final class Link {
         while (true) {
             Session session = null;
             try {
-                session = new Session();
-                if (!session.fingerprint.equals(fingerprint)) throw new Failure("identity");
+                session = new Session(fingerprint);
+                dialer.verified();
                 if (!session.paired) throw new Failure("unpaired");
                 session.wire.send("start", "spec", spec);
                 expect(session.wire, "ready");

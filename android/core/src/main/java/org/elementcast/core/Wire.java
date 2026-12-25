@@ -15,6 +15,7 @@ public final class Wire implements Closeable {
     public static final int VERSION = 1, PORT = 46980;
     public static final int JSON = 0, VIDEO = 1, AUDIO = 2;
     static final int MAX_JSON = 256 << 10, MAX_SAMPLE = 8 << 20, SAMPLE_HEADER = 9;
+    private static final int MAX_BRACKETS = 64;
 
     public static final class Frame {
         public final int type;
@@ -50,6 +51,16 @@ public final class Wire implements Closeable {
         this.connection = connection;
     }
 
+    /** Android's parser recurses into every bracket, so a deeply nested message would overflow the stack. */
+    public static JSONObject parse(String text) throws IOException {
+        if (text.chars().filter(c -> c == '[' || c == '{').limit(MAX_BRACKETS + 1).count() > MAX_BRACKETS) throw new IOException("Bad message");
+        try {
+            return new JSONObject(text);
+        } catch (JSONException e) {
+            throw new IOException("Bad message", e);
+        }
+    }
+
     public Frame read() throws IOException {
         int size = in.readInt() - 1;
         int type = in.readUnsignedByte();
@@ -57,11 +68,7 @@ public final class Wire implements Closeable {
             if (size < 2 || size > MAX_JSON) throw new IOException("Bad message size");
             byte[] text = new byte[size];
             in.readFully(text);
-            try {
-                return Frame.json(new JSONObject(new String(text, StandardCharsets.UTF_8)));
-            } catch (JSONException e) {
-                throw new IOException("Bad message", e);
-            }
+            return Frame.json(parse(new String(text, StandardCharsets.UTF_8)));
         }
         if (type != VIDEO && type != AUDIO || size <= SAMPLE_HEADER || size > MAX_SAMPLE + SAMPLE_HEADER)
             throw new IOException("Bad sample");

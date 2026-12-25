@@ -39,6 +39,11 @@ public final class WireTest {
         }) assertThrows(IOException.class, () -> reading(bytes).read());
     }
 
+    @Test public void deepNestingIsRefusedBeforeParsing() {
+        for (String text : new String[]{"[".repeat(200_000), "{\"a\":\"" + "]".repeat(100) + "\",\"b\":" + "[".repeat(100_000)})
+            assertThrows(IOException.class, () -> Wire.parse(text));
+    }
+
     @Test public void onlyLocalAddressesAreAccepted() throws Exception {
         for (String local : new String[]{"192.168.1.4", "10.0.2.2", "172.20.0.1", "169.254.3.3", "127.0.0.1", "fe80::1", "fd12::1"})
             assertTrue(local, Lan.local(InetAddress.getByName(local)));
