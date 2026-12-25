@@ -3,6 +3,7 @@ import {connect} from './companion.js'
 const EVERYWHERE = {origins:['http://*/*', 'https://*/*']}
 const FILES = ['words.js', 'capture.js', 'content.js', 'button.js']
 const MEDIA = new Set(['v', 'a'])
+const FROM_PAGES = new Set([...MEDIA, 'list', 'start', 'pause', 'resume', 'volume', 'stop'])
 const OWNED = new Set(['ready', 'state', 'control', 'keyframe', 'slow', 'stopped'])
 
 const ports = new Set()
@@ -46,7 +47,9 @@ chrome.runtime.onConnect.addListener(port => {
   if (port.sender.id !== chrome.runtime.id) return
   ports.add(port)
   let queue = open()
+  const own = port.sender.url?.startsWith(chrome.runtime.getURL(''))
   port.onMessage.addListener(body => {
+    if (!own && !FROM_PAGES.has(body.t)) return
     if (body.t === 'start') {
       if (owner && owner !== port) return post(port, {t:'stopped', reason:'busy'})
       owner = port

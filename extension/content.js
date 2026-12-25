@@ -2,8 +2,8 @@
   if (globalThis.elementCast) return
   const words = globalThis.elementCastWords
   const port = () => chrome.runtime.connect({name:'cast'})
-  const MIN_AREA = 40000, BETTER_AFTER = 15000, SHRINK_AFTER = 5000
-  let panel, active
+  const MIN_AREA = 40000, BETTER_AFTER = 15000, SHRINK_AFTER = 5000, SEEN_MS = 300
+  let panel, active, sight, shownSince = Infinity
 
   const area = video => {
     const {width, height, bottom, right} = video.getBoundingClientRect()
@@ -28,7 +28,7 @@
     const root = panel.attachShadow({mode:'closed'})
     const style = document.createElement('style')
     style.textContent = `
-      * { box-sizing:border-box; margin:0; font:inherit; color:inherit }
+      * { box-sizing:border-box; margin:0; font:inherit; color:inherit; -webkit-user-modify:read-only!important; user-select:none!important }
       section { font:16px/1.4 system-ui,sans-serif; color:#f3f1ea; background:#10151b; border:1px solid #33404e; border-radius:16px; padding:16px; display:grid; gap:12px; box-shadow:0 8px 40px #0009 }
       h2 { font-size:17px; font-weight:600 }
       p { color:#a3afbd }
@@ -52,6 +52,13 @@
       box.addEventListener(kind, event => event.stopPropagation())
     document.documentElement.append(panel)
     panel.showPopover()
+    shownSince = Infinity
+    sight?.disconnect()
+    sight = new IntersectionObserver(entries => {
+      const {isVisible} = entries.at(-1)
+      shownSince = isVisible ? Math.min(shownSince, performance.now()) : Infinity
+    }, {threshold:[.9, 1], trackVisibility:true, delay:100})
+    sight.observe(box)
     old?.remove()
   }
   const add = (parent, tag, text, name) => {
@@ -63,7 +70,7 @@
   }
   const button = (parent, text, run, name) => {
     const node = add(parent, 'button', text, name)
-    node.addEventListener('click', event => event.isTrusted && run())
+    node.addEventListener('click', event => event.isTrusted && performance.now() - shownSince > SEEN_MS && run())
     return node
   }
   const close = () => { panel?.remove(); panel = null }
@@ -201,7 +208,7 @@
           const late = (capture.now() - body.position) / 1e6
           if (delay) delay.textContent = body.state === 'paused' ? 'Paused' : body.state === 'buffering' ? 'Loading'
             : late >= 0 && late < 60 ? `Playing, ${late.toFixed(1)} s behind this screen` : 'Playing'
-          panel.dataset.state = JSON.stringify({...body, late, ...capture.stats})
+          globalThis.elementCastState = JSON.stringify({...body, late, ...capture.stats})
           if (performance.now() - stale > BETTER_AFTER) {
             stale = performance.now()
             capture.quality(true)
