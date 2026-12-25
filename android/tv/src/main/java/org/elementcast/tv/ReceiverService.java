@@ -19,11 +19,14 @@ import android.util.Log;
 import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.security.GeneralSecurityException;
+import java.util.Collections;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.net.ssl.SSLServerSocket;
@@ -38,11 +41,11 @@ import org.json.JSONObject;
 @UnstableApi
 public final class ReceiverService extends Service {
     static final String TYPE = "_elementcast._tcp";
-    private static final int MAX_SESSIONS = 6, OPEN_MS = 5_000, LOST_MS = 12_000, QUIET_MS = 10_000;
+    private static final int MAX_SESSIONS = 12, MAX_PER_ADDRESS = 3, OPEN_MS = 5_000, LOST_MS = 12_000, QUIET_MS = 5_000;
     static volatile ReceiverService running;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Semaphore slots = new Semaphore(MAX_SESSIONS);
+    private final Map<Session, InetAddress> sessions = new ConcurrentHashMap<>();
     private final AtomicReference<Session> casting = new AtomicReference<>(), pairing = new AtomicReference<>();
     private final Object screenLock = new Object();
     private final NsdManager.RegistrationListener registration = new NsdManager.RegistrationListener() {
@@ -107,12 +110,15 @@ public final class ReceiverService extends Service {
             onMain(() -> { if (screen != null) screen.idle(null); });
             while (true) {
                 SSLSocket socket = (SSLSocket) server.accept();
-                if (!Lan.local(socket.getInetAddress()) || !slots.tryAcquire()) {
+                InetAddress from = socket.getInetAddress();
+                if (!Lan.local(from) || sessions.size() >= MAX_SESSIONS || Collections.frequency(sessions.values(), from) >= MAX_PER_ADDRESS) {
                     socket.close();
                     continue;
                 }
+                Session session = new Session(this, socket);
+                sessions.put(session, from);
                 new Thread(() -> {
-                    try { new Session(this, socket).run(); } finally { slots.release(); }
+                    try { session.run(); } finally { sessions.remove(session); }
                 }, "sender").start();
             }
         } catch (GeneralSecurityException | IOException e) {
@@ -174,12 +180,13 @@ public final class ReceiverService extends Service {
             if (screen == null) result.complete(false);
             else screen.pairing(name, code, result);
         });
-        result.thenAccept(allowed -> { if (!allowed) quietUntil = System.currentTimeMillis() + QUIET_MS; });
+        quietUntil = Long.MAX_VALUE;
     }
 
     void confirmPairing() { main(() -> { if (screen != null) screen.pairingConfirmed(); }); }
 
-    void endPairing(Session session) {
+    void endPairing(Session session, boolean paired) {
+        if (quietUntil == Long.MAX_VALUE) quietUntil = paired ? 0 : System.currentTimeMillis() + QUIET_MS;
         pairing.compareAndSet(session, null);
         main(() -> {
             answer = null;
@@ -189,7 +196,12 @@ public final class ReceiverService extends Service {
 
     String begin(Session session, JSONObject spec) throws InterruptedException {
         Session old = casting.get();
-        if (old != null && old != session && !old.fingerprint.equals(session.fingerprint) || pairing.get() != null) return "busy";
+        if (old != null && old != session && !old.fingerprint.equals(session.fingerprint)) return "busy";
+        Session stranger = pairing.getAndSet(null);
+        if (stranger != null) {
+            stranger.close();
+            main(() -> { if (answer != null) answer.complete(false); });
+        }
         if (!open()) return "closed";
         if (!casting.compareAndSet(old, session)) return "busy";
         if (old != null && old != session) old.close();
@@ -240,6 +252,14 @@ public final class ReceiverService extends Service {
             handler.removeCallbacks(giveUp);
             handler.postDelayed(giveUp, LOST_MS);
         });
+    }
+
+    void forget(String fingerprint) {
+        peers.forget(fingerprint);
+        for (Session each : sessions.keySet()) if (fingerprint.equals(each.fingerprint)) {
+            finish(each, "unpaired");
+            each.stop("unpaired");
+        }
     }
 
     void stopCast() {

@@ -32,7 +32,7 @@ import org.elementcast.core.Wire;
 
 @UnstableApi
 public final class ScreenActivity extends Activity {
-    private static final int NOTE_MS = 3_000, SKIP_S = 10;
+    private static final int NOTE_MS = 3_000, ALLOW_MS = 1_000, SKIP_S = 10;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private View idle, pairing;
@@ -133,6 +133,7 @@ public final class ScreenActivity extends Activity {
         who.setText(getString(R.string.pair_title, name));
         code.setText(getString(R.string.code, digits.substring(0, 3), digits.substring(3)));
         ask.setText(R.string.pair_type);
+        allow.removeCallbacks(allowing);
         allow.setEnabled(false);
         allow.setFocusable(false);
         idle.setVisibility(View.GONE);
@@ -140,11 +141,15 @@ public final class ScreenActivity extends Activity {
         refuse.requestFocus();
     }
 
-    void pairingConfirmed() {
-        ask.setText(R.string.pair_match);
+    private final Runnable allowing = () -> {
         allow.setEnabled(true);
         allow.setFocusable(true);
-        allow.requestFocus();
+    };
+
+    /** Refuse keeps the focus, so a key press meant for something else never lets a stranger in. */
+    void pairingConfirmed() {
+        ask.setText(R.string.pair_match);
+        allow.postDelayed(allowing, ALLOW_MS);
     }
 
     private void answer(boolean allowed) {
@@ -231,7 +236,11 @@ public final class ScreenActivity extends Activity {
         if (all.isEmpty()) dialog.setMessage(R.string.no_devices).setPositiveButton(android.R.string.ok, null);
         else dialog.setItems(all.stream().map(peer -> peer.name).toArray(String[]::new), (list, i) ->
             new AlertDialog.Builder(this).setTitle(getString(R.string.remove, all.get(i).name)).setMessage(R.string.remove_text)
-                .setPositiveButton(R.string.remove_yes, (d, w) -> peers.forget(all.get(i).fingerprint))
+                .setPositiveButton(R.string.remove_yes, (d, w) -> {
+                    ReceiverService service = ReceiverService.running;
+                    if (service != null) service.forget(all.get(i).fingerprint);
+                    else peers.forget(all.get(i).fingerprint);
+                })
                 .setNegativeButton(R.string.cancel, null).show());
         dialog.show();
     }

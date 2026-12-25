@@ -5,9 +5,10 @@ import androidx.media3.common.util.UnstableApi;
 import java.io.IOException;
 import java.util.Base64;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import javax.net.ssl.SSLSocket;
@@ -20,11 +21,12 @@ import org.json.JSONObject;
 /** One connected sender. Until it is paired, the only thing it can do is ask to pair. */
 @UnstableApi
 final class Session implements Runnable {
-    private static final int SILENCE_MS = 10_000, PAIRING_MS = 100_000, MAX_NAME = 40;
+    private static final int SILENCE_MS = 10_000, GREETING_MS = 10_000, PAIRING_MS = 100_000, MAX_NAME = 40;
 
     private final ReceiverService service;
     private final SSLSocket socket;
-    private final ExecutorService sender = Executors.newSingleThreadExecutor();
+    private final ScheduledExecutorService sender = Executors.newSingleThreadScheduledExecutor();
+    private final ScheduledFuture<?> greeting = sender.schedule(this::close, GREETING_MS, TimeUnit.MILLISECONDS);
     private Wire wire;
     private volatile Playback playback;
     String fingerprint, name;
@@ -48,7 +50,11 @@ final class Session implements Runnable {
             Peers.Peer known = service.peers.find(fingerprint);
             wire.send("hello", "v", Wire.VERSION, "name", service.name(), "paired", known != null);
             if (hello.optInt("v") != Wire.VERSION) return;
-            if (known == null) pair(); else serve();
+            if (known == null) pair();
+            else {
+                greeting.cancel(false);
+                serve();
+            }
         } catch (IOException | RuntimeException e) {
             Log.i("ElementCast", "Session closed: " + e);
         } catch (InterruptedException e) {
@@ -73,23 +79,26 @@ final class Session implements Runnable {
             wire.send("stopped", "reason", refusal);
             return;
         }
+        boolean paired = false;
         try {
             byte[] own = Pairing.nonce();
             wire.send("nonce", "nonce", Base64.getEncoder().encodeToString(own));
             byte[] theirs = Base64.getDecoder().decode(expect("reveal").optString("nonce"));
             if (theirs.length != Pairing.NONCE || !Pairing.equal(commit, Pairing.sha256(theirs))) throw new IOException("Bad commitment");
+            greeting.cancel(false);
             service.showPairing(name, Pairing.code(fingerprint, service.fingerprint(), theirs, own), answer);
             socket.setSoTimeout(PAIRING_MS);
             expect("confirm");
             service.confirmPairing();
             if (answer.get(PAIRING_MS, TimeUnit.MILLISECONDS)) {
                 service.peers.save(new Peers.Peer(fingerprint, name, "", 0));
+                paired = true;
                 wire.send("paired");
             } else wire.send("stopped", "reason", "refused");
         } catch (TimeoutException | java.util.concurrent.ExecutionException e) {
             wire.send("stopped", "reason", "timeout");
         } finally {
-            service.endPairing(this);
+            service.endPairing(this, paired);
         }
     }
 
@@ -104,6 +113,7 @@ final class Session implements Runnable {
             switch (frame.kind()) {
                 case "ping" -> {}
                 case "start" -> {
+                    if (service.peers.find(fingerprint) == null) throw new IOException("No longer paired");
                     JSONObject spec = frame.json.optJSONObject("spec");
                     String refusal = spec == null || !Playback.supported(spec) ? "unsupported" : service.begin(this, spec);
                     if (refusal == null) wire.send("ready");
@@ -149,6 +159,7 @@ final class Session implements Runnable {
     }
 
     void close() {
+        greeting.cancel(false);
         sender.shutdown();
         try { socket.close(); } catch (IOException ignored) {}
     }
