@@ -43,14 +43,25 @@ function prepare(profile) {
   return {extension, id}
 }
 
+/** Reads what the extension knows from its own world, which the page cannot reach. */
+async function report(page) {
+  const session = await page.context().newCDPSession(page)
+  const worlds = []
+  session.on('Runtime.executionContextCreated', ({context}) => worlds.push(context))
+  await session.send('Runtime.enable')
+  const world = worlds.find(({name}) => name === 'Element Cast')
+  const {result} = await session.send('Runtime.evaluate', {expression:'globalThis.elementCastState', contextId:world.id})
+  await session.detach()
+  return JSON.parse(result.value ?? '{}')
+}
 const panel = page => page.evaluate(() => {
   const node = document.querySelector('element-cast-panel')
   const {x, y, width, height} = node.getBoundingClientRect()
-  return {x:x + width / 2, right:x + width - 50, y, height, state:JSON.parse(node.dataset.state ?? '{}')}
+  return {x:x + width / 2, right:x + width - 50, y, height}
 })
 const tap = async (page, where, top) => {
   await page.waitForSelector('element-cast-panel')
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(700)
   const box = await panel(page)
   await page.mouse.click(box[where], box.y + top)
 }
@@ -89,4 +100,4 @@ async function pair(context, id, address, wrongFirst, code) {
 
 const clean = () => fs.rmSync(work, {recursive:true, force:true})
 
-module.exports = {work, requests, site, launch, pair, panel, pick, stop, clean}
+module.exports = {work, requests, site, launch, pair, report, pick, stop, clean}

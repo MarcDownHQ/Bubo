@@ -1,6 +1,6 @@
 // node live.cjs BROWSER ADDRESS CODE_FILE SECONDS [QUERY]: casts from a real browser to a real TV app and reports what the TV says.
 const fs = require('node:fs')
-const {site, launch, pair, panel, pick, stop, clean} = require('./harness.cjs')
+const {site, launch, pair, report, pick, stop, clean} = require('./harness.cjs')
 const [,, executablePath, address, codeFile, seconds, query = ''] = process.argv
 
 async function run() {
@@ -23,7 +23,7 @@ async function run() {
     const seen = []
     for (let i = 0; i < seconds * 2; i++) {
       await page.waitForTimeout(500)
-      const {state} = await panel(page).catch(() => ({}))
+      const state = await report(page).catch(() => ({}))
       if (state?.t) seen.push(state)
       if (i % 6 === 0) console.log(JSON.stringify(state))
     }

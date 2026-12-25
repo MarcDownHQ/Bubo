@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const {join} = require('node:path')
 const assert = require('node:assert/strict')
 const {FakeTV, ogg} = require('./tv.cjs')
-const {work, requests, site, launch, pair, panel, pick, stop, clean} = require('./harness.cjs')
+const {work, requests, site, launch, pair, report, pick, stop, clean} = require('./harness.cjs')
 
 const executablePath = process.argv[2] || '/usr/bin/chromium'
 function decode(cast, name) {
@@ -77,11 +77,26 @@ async function test() {
 
     await open('')
     assert.equal(await page.evaluate(() => available), true)
+    for (const trick of ['transparent', 'covered']) {
+      await page.click('#cast')
+      await page.evaluate(trick => {
+        const host = document.querySelector('element-cast-panel')
+        if (trick === 'transparent') return host.style.setProperty('opacity', '.01', 'important')
+        const cover = Object.assign(document.body.appendChild(document.createElement('div')), {id:'cover', popover:'manual'})
+        cover.style.cssText = 'inset:0;width:100vw;height:100vh;border:0;pointer-events:none;background:white'
+        cover.showPopover()
+      }, trick)
+      await pick(page)
+      await page.waitForTimeout(500)
+      assert.equal(tv.casts.length, 0, `a click on a ${trick} panel must do nothing`)
+      await page.evaluate(() => document.getElementById('cover')?.remove())
+    }
+    await open('')
     let cast = await start('#cast')
     await page.waitForTimeout(6000)
     if (process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS, 'casting.png')})
     assert.deepEqual(await page.evaluate(() => [main.muted, other.muted, log]), [true, false, ['AbortError']])
-    console.log('sender', JSON.stringify((await panel(page)).state))
+    console.log('sender', JSON.stringify(await report(page)))
     cast.say({t:'control', action:'toggle'})
     await page.waitForFunction(() => main.paused)
     await page.waitForTimeout(500)
