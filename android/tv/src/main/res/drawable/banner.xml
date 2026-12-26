@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="320dp" android:height="180dp"><shape><solid android:color="@color/bubo_lavender"/></shape></item>
+    <item android:width="128dp" android:height="128dp" android:gravity="center" android:drawable="@drawable/bubo"/>
+</layer-list>

@@ -1,0 +1,166 @@
+package org.elementcast.core;
+
+import static org.junit.Assert.*;
+
+import java.net.InetAddress;
+import java.net.Socket;
+import java.util.Base64;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import javax.net.ssl.SSLServerSocket;
+import javax.net.ssl.SSLSocket;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+public final class LinkTest {
+    private static Identity sender, tv;
+    private SSLServerSocket server;
+
+    @BeforeClass public static void identities() throws Exception {
+        sender = Fakes.identity();
+        tv = Fakes.identity();
+    }
+
+    @Before public void open() throws Exception {
+        server = tv.listen(Fakes.LOOPBACK);
+    }
+
+    @After public void close() throws Exception { server.close(); }
+
+    private Link link() {
+        return new Link(sender, "Phone", () -> new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort()));
+    }
+
+    private Wire accept(boolean paired) throws Exception {
+        SSLSocket socket = (SSLSocket) server.accept();
+        Wire wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
+        assertEquals("hello", wire.read().kind());
+        assertEquals(sender.fingerprint, Identity.peer(socket));
+        wire.send("hello", "v", 1, "name", "TV", "paired", paired);
+        return wire;
+    }
+
+    private static final class Log implements Link.Events {
+        final BlockingQueue<String> lines = new LinkedBlockingQueue<>();
+        @Override public void ready() { lines.add("ready"); }
+        @Override public void message(JSONObject message) { lines.add(message.optString("t")); }
+        @Override public void restart(long pts) { lines.add("restart " + pts); }
+        @Override public void slow() { lines.add("slow"); }
+        @Override public void stopped(String reason) { lines.add("stopped " + reason); }
+        void next(String expected) throws Exception { assertEquals(expected, lines.poll(15, TimeUnit.SECONDS)); }
+    }
+
+    private interface Peer { void run() throws Exception; }
+
+    private static Thread background(Peer peer) {
+        Thread thread = new Thread(() -> { try { peer.run(); } catch (Exception e) { throw new RuntimeException(e); } });
+        thread.start();
+        return thread;
+    }
+
+    private Peers.Peer pair(String... typed) throws Exception {
+        BlockingQueue<String> screen = new LinkedBlockingQueue<>();
+        background(() -> {
+            Wire wire = accept(false);
+            byte[] commit = Base64.getDecoder().decode(wire.read().json.getString("commit")), nonce = Pairing.nonce();
+            wire.send("nonce", "nonce", Base64.getEncoder().encodeToString(nonce));
+            byte[] revealed = Base64.getDecoder().decode(wire.read().json.getString("nonce"));
+            assertArrayEquals(commit, Pairing.sha256(revealed));
+            screen.add(Pairing.code(sender.fingerprint, tv.fingerprint, revealed, nonce));
+            if (wire.read().kind().equals("confirm")) wire.send("paired");
+        });
+        int[] turn = {0};
+        return link().pair(new Link.PairEvents() {
+            @Override public String code() throws InterruptedException {
+                String next = typed[turn[0]++];
+                return next.equals("screen") ? screen.take() : next;
+            }
+            @Override public void confirm() {}
+        });
+    }
+
+    @Test public void pairingPinsTheTvSeenOnScreen() throws Exception {
+        assertEquals(tv.fingerprint, pair("not it", "screen").fingerprint);
+    }
+
+    @Test public void threeWrongCodesEndPairing() {
+        Link.Failure failure = assertThrows(Link.Failure.class, () -> pair("", "1", "22"));
+        assertEquals("code", failure.reason);
+    }
+
+    @Test public void anotherTvAtTheSameAddressIsRefused() throws Exception {
+        background(() -> accept(true));
+        Log log = new Log();
+        link().cast("00".repeat(32), Wire.message("spec"), log);
+        log.next("stopped identity");
+    }
+
+    @Test public void castSurvivesALostConnectionAndResumesOnAKeyframe() throws Exception {
+        Log log = new Log();
+        Link link = link();
+        background(() -> {
+            Wire first = accept(true);
+            assertEquals("start", first.read().kind());
+            first.send("ready");
+            first.send("state", "position", 42);
+            assertEquals(1, first.read().pts);
+            first.close();
+            Wire second = accept(true);
+            assertEquals("start", second.read().kind());
+            second.send("ready");
+            Wire.Frame resumed = second.read();
+            assertTrue(resumed.key);
+            assertEquals(3, resumed.pts);
+            second.send("stopped", "reason", "user");
+        });
+        link.cast(tv.fingerprint, Wire.message("spec", "live", true), log);
+        log.next("ready");
+        log.next("state");
+        link.sample(Wire.AUDIO, true, 0, new byte[]{0});
+        link.sample(Wire.VIDEO, true, 1, new byte[]{1});
+        log.next("restart 42");
+        link.sample(Wire.VIDEO, false, 2, new byte[]{2});
+        link.sample(Wire.VIDEO, true, 3, new byte[]{3});
+        log.next("stopped user");
+        assertFalse(link.active());
+    }
+
+    @Test public void aStalledTvMakesALiveCastDropToTheNextKeyframe() throws Exception {
+        Log log = new Log();
+        Link link = link();
+        background(() -> {
+            Wire wire = accept(true);
+            wire.read();
+            wire.send("ready");
+            Thread.sleep(3000);
+            wire.close();
+        });
+        link.cast(tv.fingerprint, Wire.message("spec", "live", true), log);
+        log.next("ready");
+        for (int i = 0; i < 90; i++) link.sample(Wire.VIDEO, i == 0, i * 33_000L, new byte[400_000]);
+        log.next("slow");
+        link.stop();
+        log.next("stopped stopped");
+    }
+
+    @Test public void stopReachesTheTv() throws Exception {
+        Log log = new Log();
+        Link link = link();
+        BlockingQueue<String> seen = new LinkedBlockingQueue<>();
+        background(() -> {
+            Wire wire = accept(true);
+            wire.read();
+            wire.send("ready");
+            seen.add(wire.read().kind());
+        });
+        link.cast(tv.fingerprint, Wire.message("spec"), log);
+        log.next("ready");
+        link.stop();
+        assertEquals("stop", seen.poll(5, TimeUnit.SECONDS));
+        log.next("stopped stopped");
+    }
+}

@@ -1,0 +1,15 @@
+<!doctype html>
+<title>Test site</title>
+<style>body { margin:0 } #main { width:640px; height:360px } #other { width:160px }</style>
+<video id="main" loop></video><video id="other" loop src="/other.mp4"></video>
+<p><button id="play">Play</button><button id="cast">Site cast</button><button id="remote">Remote playback</button>
+<script>
+  const query = new URLSearchParams(location.search)
+  main.src = query.has('denied') ? `http://127.0.0.1:${query.get('denied')}/main.mp4` : `/${query.get('video') || 'main'}.mp4?token=provider-secret`
+  document.getElementById('play').onclick = () => { main.play(); other.play() }
+  window.log = []
+  const note = promise => promise.then(() => log.push('ok'), error => log.push(error.name))
+  cast.onclick = () => note(new PresentationRequest('https://example.com/receiver').start())
+  remote.onclick = () => note(main.remote.prompt())
+  new PresentationRequest('https://example.com/receiver').getAvailability().then(({value}) => { window.available = value })
+</script>
