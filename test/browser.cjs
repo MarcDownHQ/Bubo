@@ -75,21 +75,26 @@ async function test() {
       return (await Promise.race([next, page.waitForTimeout(8000).then(() => { throw Error('no cast') })]))[0]
     }
 
-    await open('')
-    assert.equal(await page.evaluate(() => available), true)
     for (const trick of ['transparent', 'covered']) {
-      await page.click('#cast')
+      await open('')
+      assert.equal(await page.evaluate(() => available), true)
       await page.evaluate(trick => {
-        const host = document.querySelector('element-cast-panel')
-        if (trick === 'transparent') return host.style.setProperty('opacity', '.01', 'important')
-        const cover = Object.assign(document.body.appendChild(document.createElement('div')), {id:'cover', popover:'manual'})
+        const cover = document.createElement('div')
+        cover.popover = 'manual'
         cover.style.cssText = 'inset:0;width:100vw;height:100vh;border:0;pointer-events:none;background:white'
-        cover.showPopover()
+        document.body.append(cover)
+        new MutationObserver(() => {
+          const host = document.querySelector('element-cast-panel')
+          if (!host) return
+          if (trick === 'transparent') return host.style.setProperty('opacity', '.01', 'important')
+          cover.hidePopover()
+          cover.showPopover()
+        }).observe(document.documentElement, {childList:true})
       }, trick)
+      await page.click('#cast')
       await pick(page)
       await page.waitForTimeout(500)
       assert.equal(tv.casts.length, 0, `a click on a ${trick} panel must do nothing`)
-      await page.evaluate(() => document.getElementById('cover')?.remove())
     }
     await open('')
     let cast = await start('#cast')
