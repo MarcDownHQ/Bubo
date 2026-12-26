@@ -1,3 +1,5 @@
+<img src="brand/bubo.svg" alt="" width="96" height="96">
+
 # Bubo
 
 *Spreads over LAN. No fleas required.*
