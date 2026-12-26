@@ -33,7 +33,7 @@ async function receive(body) {
       if (busy) finish('')
       show('tvs', false)
       if (await android()) show('phone', true)
-      else tell('The Element Cast helper is not installed. Run "element-cast-bridge install" on this computer, then reopen this page.')
+      else tell('The Bubo helper is not installed. Run "bubo-bridge install" on this computer, then reopen this page.')
   }
 }
 
@@ -96,10 +96,10 @@ $('link').onclick = async () => {
     port.disconnect()
     connect()
   } catch (error) {
-    tell(error.message === 'refused' ? 'The app refused the connection.' : 'The app did not answer. Open Element Cast on this phone and turn on Browser casting.')
+    tell(error.message === 'refused' ? 'The app refused the connection.' : 'The app did not answer. Open Bubo on this phone and turn on Browser casting.')
   } finally {
     show('phone-code', false)
-    $('phone-text').textContent = 'Open the Element Cast app on this phone and turn on Browser casting. Then connect.'
+    $('phone-text').textContent = 'Open the Bubo app on this phone and turn on Browser casting. Then connect.'
     $('link').disabled = false
   }
 }

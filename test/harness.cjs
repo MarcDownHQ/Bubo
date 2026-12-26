@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const {tmpdir} = require('node:os')
 const {join} = require('node:path')
 
-const helper = join(__dirname, '../dist/element-cast-bridge')
+const helper = join(__dirname, '../dist/bubo-bridge')
 const work = fs.mkdtempSync(join(tmpdir(), 'element-cast-'))
 const requests = []
 
@@ -49,7 +49,7 @@ async function report(page) {
   const worlds = []
   session.on('Runtime.executionContextCreated', ({context}) => worlds.push(context))
   await session.send('Runtime.enable')
-  const world = worlds.find(({name}) => name === 'Element Cast')
+  const world = worlds.find(({name}) => name === 'Bubo')
   const {result} = await session.send('Runtime.evaluate', {expression:'globalThis.elementCastState', contextId:world.id})
   await session.detach()
   return JSON.parse(result.value ?? '{}')

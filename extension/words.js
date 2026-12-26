@@ -3,13 +3,13 @@ globalThis.elementCastWords = {
   stopped: 'Casting stopped.',
   user: 'Casting was stopped on the TV.',
   busy: 'The TV is busy with another device.',
-  closed: 'Open Element Cast on the TV, then try again.',
+  closed: 'Open Bubo TV, then try again.',
   unreachable: 'The TV did not answer. Check that it is on and on the same network. A VPN must allow local network access.',
   lost: 'The connection to the TV was lost.',
   identity: 'Something else answered at the TV\'s address. If you reinstalled the TV app, remove the TV and pair it again.',
   unpaired: 'The TV no longer knows this device. Remove it and pair it again.',
   unsupported: 'The TV cannot play this format.',
-  version: 'Update Element Cast on both devices.',
+  version: 'Update Bubo on both devices.',
   refused: 'The TV refused the request.',
   code: 'The code did not match. Start again.',
   timeout: 'Pairing took too long. Start again.',
@@ -20,6 +20,6 @@ globalThis.elementCastWords = {
   changed: 'The page switched to another video. Press Cast again.',
   insecure: 'This page is not secure (http), so the browser cannot prepare its video for the TV.',
   encoder: 'This browser cannot encode H.264 video.',
-  helper: 'Element Cast is not running on this device.',
+  helper: 'Bubo is not running on this device.',
   error: 'Something went wrong. Try again.'
 }

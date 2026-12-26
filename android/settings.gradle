@@ -5,5 +5,5 @@ dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories { google(); mavenCentral() }
 }
-rootProject.name = 'element-cast'
+rootProject.name = 'bubo'
 include ':core', ':tv', ':phone'

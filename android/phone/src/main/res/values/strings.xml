@@ -1,10 +1,10 @@
 <resources>
-    <string name="app">Element Cast</string>
+    <string name="app">Bubo</string>
     <string name="channel_active">Casting</string>
     <string name="channel_ready">Browser casting is on</string>
     <string name="channel_ask">Connection requests</string>
     <string name="tvs">TV</string>
-    <string name="tvs_none">Looking for TVs. Open Element Cast on your TV, on the same Wi-Fi.</string>
+    <string name="tvs_none">Looking for TVs. Open Bubo TV and check that both devices are on the same Wi-Fi.</string>
     <string name="tv_new">New, tap to add</string>
     <string name="tv_ready">Ready</string>
     <string name="tv_away">Not seen on the network</string>
@@ -26,8 +26,8 @@
     <string name="share_next">On the next screen, pick \"Share one app\" and choose %1$s again. Everything it shows goes to the TV.</string>
     <string name="share_audio">Allow audio recording so the app\'s sound can reach the TV. The microphone is never used.</string>
     <string name="browser">Browser casting</string>
-    <string name="browser_help">Lets the Element Cast extension in Brave on this phone use your TVs. Keeps a small notification.</string>
-    <string name="browser_taken">Another app is using the connection Element Cast needs. Browser casting is off.</string>
+    <string name="browser_help">Lets the Bubo extension in Brave on this phone use your TVs. Keeps a small notification.</string>
+    <string name="browser_taken">Another app is using the connection Bubo needs. Browser casting is off.</string>
     <string name="browser_ask">Connect %1$s?</string>
     <string name="browser_ask_help">Allow only if your browser shows this same code right now.</string>
     <string name="browser_forget">Disconnect linked browsers</string>
@@ -56,14 +56,14 @@
     <string name="end_stopped">Casting stopped.</string>
     <string name="end_user">Casting was stopped on the TV.</string>
     <string name="end_busy">The TV is busy with another device.</string>
-    <string name="end_closed">Open Element Cast on the TV, then try again.</string>
+    <string name="end_closed">Open Bubo TV, then try again.</string>
     <string name="end_unreachable">The TV did not answer. Check that it is on and on the same Wi-Fi. If a VPN is on, allow local network access in the VPN app.</string>
     <string name="end_lost">The connection to the TV was lost.</string>
     <string name="end_identity">Something else answered at the TV\'s address. If you reinstalled the TV app, remove the TV and add it again.</string>
     <string name="end_unpaired">The TV no longer knows this phone. Remove it and add it again.</string>
     <string name="end_unsupported">The TV cannot play this video format.</string>
     <string name="end_protected">This video is protected and cannot be cast.</string>
-    <string name="end_version">Update Element Cast on both devices.</string>
+    <string name="end_version">Update Bubo on both devices.</string>
     <string name="end_refused">The TV refused the request.</string>
     <string name="end_code">The code did not match. Start again.</string>
     <string name="end_timeout">Pairing took too long. Start again.</string>

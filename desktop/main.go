@@ -18,7 +18,7 @@ var version = "dev"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "element-cast-bridge:", err)
+		fmt.Fprintln(os.Stderr, "bubo-bridge:", err)
 		os.Exit(1)
 	}
 }
@@ -39,7 +39,7 @@ func run(arguments []string) error {
 	case "chrome-extension://" + extensionID + "/":
 		return serve()
 	}
-	return fmt.Errorf("usage: element-cast-bridge install | uninstall | version\nThe browser starts it by itself after install")
+	return fmt.Errorf("usage: bubo-bridge install | uninstall | version\nThe browser starts it by itself after install")
 }
 
 func serve() error {
@@ -82,7 +82,7 @@ func install() error {
 	if self, err = filepath.EvalSymlinks(self); err != nil {
 		return err
 	}
-	text, err := json.MarshalIndent(map[string]any{"name": hostName, "description": "Element Cast TV connection",
+	text, err := json.MarshalIndent(map[string]any{"name": hostName, "description": "Bubo TV connection",
 		"path": self, "type": "stdio", "allowed_origins": []string{"chrome-extension://" + extensionID + "/"}}, "", "  ")
 	if err != nil {
 		return err

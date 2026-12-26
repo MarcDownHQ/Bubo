@@ -1,5 +1,5 @@
 <resources>
-    <string name="app">Element Cast</string>
+    <string name="app">Bubo TV</string>
     <string name="channel">Ready to receive</string>
     <string name="ready_title">Ready to receive video</string>
     <string name="idle_title">Ready when you are</string>
@@ -7,15 +7,15 @@
     <string name="address">On your network as %1$s, address %2$s</string>
     <string name="offline">This TV is not on a local network.</string>
     <string name="devices">Paired devices</string>
-    <string name="no_devices">No device is paired yet. Open Element Cast on your phone or computer and add this TV.</string>
+    <string name="no_devices">No device is paired yet. Open Bubo on your phone or computer and add this TV.</string>
     <string name="remove">Remove %1$s?</string>
     <string name="remove_text">It will need to pair again before it can cast to this TV.</string>
     <string name="remove_yes">Remove</string>
     <string name="cancel">Cancel</string>
     <string name="open_auto_on">Opens by itself when you cast: on</string>
     <string name="open_auto_off">Opens by itself when you cast: off</string>
-    <string name="open_auto_help">Allow Element Cast to display over other apps, then come back.</string>
-    <string name="open_auto_missing">This TV has no screen for that permission. Keep Element Cast open to receive a cast.</string>
+    <string name="open_auto_help">Allow Bubo TV to display over other apps, then come back.</string>
+    <string name="open_auto_missing">This TV has no screen for that permission. Keep Bubo TV open to receive a cast.</string>
     <string name="pair_title">%1$s wants to cast to this TV</string>
     <string name="pair_type">Type this code on that device. Then press Allow here.</string>
     <string name="pair_match">The code matches. Allow this device?</string>

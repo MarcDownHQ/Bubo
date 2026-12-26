@@ -49,7 +49,7 @@
       input { width:100%; accent-color:#ffc145; height:32px }`
     const box = document.createElement('section')
     box.setAttribute('role', 'dialog')
-    box.setAttribute('aria-label', 'Element Cast')
+    box.setAttribute('aria-label', 'Bubo')
     build(box)
     root.append(style, box)
     for (const kind of ['keydown', 'keyup', 'keypress', 'click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'])
@@ -81,7 +81,7 @@
   const tell = (reason, again) => draw(box => {
     add(box, 'h2', words[reason] ?? words.error)
     if (again) button(box, 'Try again', again, 'main')
-    if (reason === 'helper') button(box, 'Set up Element Cast', settings, 'main')
+    if (reason === 'helper') button(box, 'Set up Bubo', settings, 'main')
     button(box, 'Close', close)
   })
   const settings = () => { chrome.runtime.sendMessage({open:'settings'}); close() }
@@ -122,7 +122,7 @@
         if (!other) return done('ours', () => tell(reason))
         draw(box => {
           add(box, 'h2', words[reason] ?? words.error)
-          button(box, 'Set up Element Cast', () => done('ours', settings), 'main')
+          button(box, 'Set up Bubo', () => done('ours', settings), 'main')
           button(box, 'Chromecast or another device', () => done('other', close))
           button(box, 'Cancel', () => done('ours', close))
         })

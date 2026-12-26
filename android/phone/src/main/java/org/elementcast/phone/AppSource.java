@@ -93,7 +93,7 @@ final class AppSource implements Source {
         video.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
         input = video.createInputSurface();
         video.start();
-        display = projection.createVirtualDisplay("Element Cast", WIDTH, HEIGHT, context.getResources().getConfiguration().densityDpi,
+        display = projection.createVirtualDisplay("Bubo", WIDTH, HEIGHT, context.getResources().getConfiguration().densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, input, null, main);
         Log.i(TAG, "encoder=" + video.getName() + " hardware=" + video.getCodecInfo().isHardwareAccelerated());
     }
