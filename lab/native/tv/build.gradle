@@ -1,0 +1,17 @@
+dependencies { implementation 'androidx.media3:media3-exoplayer:1.9.0' }
+android {
+    buildFeatures { buildConfig true }
+    defaultConfig { buildConfigField 'boolean', 'DIRECT', 'false' }
+    if (project.hasProperty('direct')) {
+        buildTypes {
+            direct {
+                initWith debug
+                applicationIdSuffix '.direct'
+                buildConfigField 'boolean', 'DIRECT', 'true'
+                matchingFallbacks = ['debug']
+            }
+        }
+        sourceSets.direct.res.srcDir '../../.local-lab/pair/res'
+        sourceSets.direct.assets.srcDir '../../.local-lab/pair/assets'
+    }
+}

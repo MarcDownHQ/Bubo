@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Element capture lab",
+  "version": "0.1",
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*"],
+      "include_globs": ["http://127.0.0.1:18761/?extension*"],
+      "js": ["probe.js"]
+    }
+  ]
+}

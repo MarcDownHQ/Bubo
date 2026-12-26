@@ -1,0 +1,9 @@
+media/
+__pycache__/
+*.jsonl
+node_modules/
+.local-lab/
+.gradle/
+build/
+dist/
+local.properties

@@ -1,0 +1,2625 @@
+{
+  "date": "2026-12-20",
+  "sample_fields": [
+    "440 Hz dB",
+    "1200 Hz dB",
+    "red",
+    "green",
+    "blue"
+  ],
+  "cumulative_per_second_fields": [
+    "decoded frames",
+    "green frames",
+    "audio buffers",
+    "440 Hz dominant buffers"
+  ],
+  "Brave Android 1.101.67": [
+    {
+      "mode": "mp4",
+      "rtc": false,
+      "samples": [
+        [
+          -33,
+          -137,
+          1,
+          255,
+          1
+        ],
+        [
+          -33,
+          -135,
+          1,
+          255,
+          1
+        ],
+        [
+          -33,
+          -139,
+          1,
+          255,
+          1
+        ],
+        [
+          -33,
+          -136,
+          1,
+          255,
+          1
+        ],
+        [
+          -33,
+          -137,
+          1,
+          255,
+          1
+        ]
+      ],
+      "otherTime": 1.806344,
+      "localMuted": true
+    },
+    {
+      "mode": "mp4",
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -109,
+          1,
+          253,
+          3
+        ],
+        [
+          -33,
+          -95,
+          1,
+          253,
+          3
+        ],
+        [
+          -33,
+          -96,
+          222,
+          0,
+          0
+        ],
+        [
+          -33,
+          -101,
+          222,
+          0,
+          0
+        ],
+        [
+          -33,
+          -98,
+          222,
+          0,
+          0
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 60,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 109,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 60,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 31,
+          "packetsReceived": 219,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 2.068841,
+      "localMuted": true
+    },
+    {
+      "mode": "webm",
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -105,
+          1,
+          253,
+          3
+        ],
+        [
+          -33,
+          -103,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -96,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -95,
+          34,
+          0,
+          0
+        ],
+        [
+          -33,
+          -96,
+          34,
+          0,
+          0
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 56,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 29,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 100,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 56,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 29,
+          "packetsReceived": 285,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.902004,
+      "localMuted": true
+    },
+    {
+      "mode": "private",
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -109,
+          0,
+          254,
+          3
+        ],
+        [
+          -33,
+          -96,
+          0,
+          254,
+          3
+        ],
+        [
+          -33,
+          -95,
+          1,
+          253,
+          1
+        ],
+        [
+          -33,
+          -95,
+          34,
+          0,
+          0
+        ],
+        [
+          -33,
+          -91,
+          34,
+          0,
+          0
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 57,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 99,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 57,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 283,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.967162,
+      "localMuted": true
+    },
+    {
+      "mode": "blob",
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -103,
+          1,
+          253,
+          3
+        ],
+        [
+          -33,
+          -95,
+          1,
+          253,
+          1
+        ],
+        [
+          -33,
+          -91,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -95,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -96,
+          0,
+          254,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 60,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 29,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 109,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 59,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 29,
+          "packetsReceived": 301,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 2.101116,
+      "localMuted": true
+    },
+    {
+      "mode": "mse",
+      "rtc": true,
+      "samples": [
+        [
+          -77,
+          -141,
+          20,
+          255,
+          19
+        ],
+        [
+          -150,
+          -150,
+          20,
+          255,
+          19
+        ],
+        [
+          -33,
+          -99,
+          20,
+          255,
+          19
+        ],
+        [
+          -33,
+          -97,
+          20,
+          255,
+          19
+        ],
+        [
+          -33,
+          -97,
+          1,
+          0,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 67,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 29,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 113,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 34,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 23,
+          "packetsReceived": 130,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 2.239458,
+      "localMuted": true
+    },
+    {
+      "mode": "cors",
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -103,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -96,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -95,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -95,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -91,
+          34,
+          0,
+          0
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 57,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 99,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 57,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 292,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.970438,
+      "localMuted": true
+    },
+    {
+      "mode": "denied",
+      "error": "SecurityError",
+      "message": "Failed to execute 'captureStream' on 'HTMLMediaElement': Cannot capture from element with cross-origin data"
+    },
+    {
+      "mode": "mp4",
+      "fcast": "connected",
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 183,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 29,
+          "codec": "video/VP8"
+        }
+      ]
+    }
+  ],
+  "Brave Android 1.102.72": {
+    "MV3 unmodified": [
+      {
+        "mode": "private",
+        "extension": true,
+        "rtc": true,
+        "tracks": [
+          [
+            "audio",
+            "live",
+            false
+          ],
+          [
+            "video",
+            "live",
+            false
+          ]
+        ]
+      },
+      {
+        "mode": "private",
+        "extension": true,
+        "mdns": 2,
+        "omit": false
+      },
+      {
+        "fcastExit": 101
+      },
+      {
+        "mode": "private",
+        "extension": true,
+        "error": "Error",
+        "message": "Receiver probe unavailable"
+      }
+    ],
+    "MV3 omit mDNS": [
+      {
+        "mode": "private",
+        "extension": true,
+        "rtc": true,
+        "tracks": [
+          [
+            "audio",
+            "live",
+            false
+          ],
+          [
+            "video",
+            "live",
+            false
+          ]
+        ]
+      },
+      {
+        "mode": "private",
+        "extension": true,
+        "mdns": 2,
+        "omit": true
+      },
+      {
+        "mode": "private",
+        "extension": true,
+        "fcast": "connected",
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 183,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 29,
+            "codec": "video/VP8"
+          }
+        ]
+      },
+      {
+        "fcastExit": 0
+      }
+    ],
+    "MV3 decoded": [
+      [
+        14,
+        14,
+        22,
+        22
+      ],
+      [
+        44,
+        44,
+        72,
+        72
+      ],
+      [
+        67,
+        67,
+        122,
+        122
+      ],
+      [
+        97,
+        97,
+        172,
+        172
+      ],
+      [
+        127,
+        127,
+        222,
+        222
+      ],
+      [
+        157,
+        157,
+        272,
+        272
+      ],
+      [
+        184,
+        184,
+        309,
+        309
+      ],
+      [
+        184,
+        184,
+        309,
+        309
+      ]
+    ],
+    "MV3 network": {
+      "connect_calls": 0,
+      "ip_destinations_observed": 62,
+      "test_origin_destinations": 0
+    },
+    "HD default": [
+      {
+        "mode": "hd",
+        "extension": false,
+        "fcast": "connected",
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 155,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 30,
+            "codec": "video/VP8"
+          }
+        ]
+      }
+    ],
+    "HD maintain resolution": [
+      {
+        "mode": "hd",
+        "extension": false,
+        "mdns": 2,
+        "omit": true
+      },
+      {
+        "fcastExit": 101
+      },
+      {
+        "mode": "hd",
+        "extension": false,
+        "fcast": "disconnected",
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 19,
+            "frameWidth": 1920,
+            "frameHeight": 1080,
+            "framesPerSecond": 2,
+            "qualityLimitationReason": "bandwidth",
+            "codec": "video/VP8"
+          }
+        ]
+      }
+    ],
+    "source change": [
+      {
+        "mode": "change",
+        "extension": false,
+        "events": [
+          "added video",
+          "added audio"
+        ],
+        "prior": [
+          "live",
+          "live"
+        ],
+        "current": [
+          [
+            "audio",
+            "live",
+            true
+          ],
+          [
+            "audio",
+            "live",
+            false
+          ],
+          [
+            "video",
+            "live",
+            true
+          ],
+          [
+            "video",
+            "live",
+            false
+          ]
+        ]
+      }
+    ],
+    "HLS DASH live HLS": [
+      {
+        "mode": "hls",
+        "extension": false,
+        "rtc": true,
+        "samples": [
+          [
+            -33,
+            -106,
+            21,
+            255,
+            9
+          ],
+          [
+            -33,
+            -98,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -93,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -97,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -93,
+            20,
+            255,
+            11
+          ]
+        ],
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 58,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 31,
+            "qualityLimitationReason": "none",
+            "codec": "video/VP8"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "audio",
+            "totalAudioEnergy": 0,
+            "packetsReceived": 99,
+            "codec": "audio/opus"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "video",
+            "framesDecoded": 56,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 32,
+            "packetsReceived": 179,
+            "codec": "video/VP8"
+          }
+        ],
+        "otherTime": 1.891383,
+        "localMuted": true
+      },
+      {
+        "mode": "dash",
+        "extension": false,
+        "rtc": true,
+        "samples": [
+          [
+            -34,
+            -119,
+            20,
+            255,
+            17
+          ],
+          [
+            -33,
+            -100,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -99,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -96,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -100,
+            20,
+            255,
+            11
+          ]
+        ],
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 56,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 30,
+            "qualityLimitationReason": "none",
+            "codec": "video/VP8"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "audio",
+            "totalAudioEnergy": 0,
+            "packetsReceived": 95,
+            "codec": "audio/opus"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "video",
+            "framesDecoded": 54,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 31,
+            "packetsReceived": 119,
+            "codec": "video/VP8"
+          }
+        ],
+        "otherTime": 1.801441,
+        "localMuted": true
+      },
+      {
+        "mode": "live",
+        "extension": false,
+        "rtc": true,
+        "samples": [
+          [
+            -32,
+            -108,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -100,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -99,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -94,
+            20,
+            255,
+            11
+          ],
+          [
+            -33,
+            -91,
+            20,
+            255,
+            11
+          ]
+        ],
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 55,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 30,
+            "qualityLimitationReason": "none",
+            "codec": "video/VP8"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "audio",
+            "totalAudioEnergy": 0,
+            "packetsReceived": 99,
+            "codec": "audio/opus"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "video",
+            "framesDecoded": 55,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 31,
+            "packetsReceived": 184,
+            "codec": "video/VP8"
+          }
+        ],
+        "otherTime": 1.915615,
+        "localMuted": true
+      }
+    ],
+    "app switch": [
+      {
+        "mode": "mp4",
+        "extension": false,
+        "visibility": "hidden",
+        "time": 3.258263,
+        "paused": false
+      },
+      {
+        "mode": "mp4",
+        "extension": false,
+        "fcast": "connected",
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 629,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 30,
+            "qualityLimitationReason": "none",
+            "codec": "video/VP8"
+          }
+        ]
+      },
+      {
+        "fcastExit": 0
+      }
+    ],
+    "app switch decoded": [
+      [
+        17,
+        17,
+        27,
+        27
+      ],
+      [
+        47,
+        47,
+        77,
+        77
+      ],
+      [
+        70,
+        70,
+        127,
+        127
+      ],
+      [
+        101,
+        101,
+        177,
+        177
+      ],
+      [
+        130,
+        130,
+        227,
+        227
+      ],
+      [
+        160,
+        160,
+        277,
+        277
+      ],
+      [
+        191,
+        191,
+        327,
+        327
+      ],
+      [
+        221,
+        221,
+        377,
+        377
+      ],
+      [
+        250,
+        250,
+        427,
+        427
+      ],
+      [
+        280,
+        280,
+        477,
+        477
+      ],
+      [
+        310,
+        310,
+        531,
+        531
+      ],
+      [
+        340,
+        340,
+        581,
+        581
+      ],
+      [
+        370,
+        370,
+        631,
+        631
+      ],
+      [
+        400,
+        400,
+        681,
+        681
+      ],
+      [
+        431,
+        431,
+        731,
+        731
+      ],
+      [
+        461,
+        461,
+        781,
+        781
+      ],
+      [
+        490,
+        490,
+        835,
+        835
+      ],
+      [
+        521,
+        521,
+        885,
+        874
+      ],
+      [
+        550,
+        550,
+        931,
+        915
+      ],
+      [
+        580,
+        580,
+        985,
+        969
+      ],
+      [
+        610,
+        610,
+        1035,
+        1019
+      ],
+      [
+        629,
+        629,
+        1049,
+        1033
+      ],
+      [
+        629,
+        629,
+        1049,
+        1033
+      ]
+    ],
+    "swipe lock (initial ICE build)": [
+      {
+        "mode": "mp4",
+        "extension": false,
+        "visibility": "hidden",
+        "time": 3.396949,
+        "paused": false
+      },
+      {
+        "mode": "mp4",
+        "extension": false,
+        "fcast": "connected",
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 631,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 29,
+            "codec": "video/VP8"
+          }
+        ]
+      },
+      {
+        "fcastExit": 0
+      }
+    ],
+    "swipe lock decoded": [
+      [
+        11,
+        11,
+        18,
+        18
+      ],
+      [
+        42,
+        42,
+        68,
+        68
+      ],
+      [
+        65,
+        65,
+        122,
+        122
+      ],
+      [
+        95,
+        95,
+        172,
+        172
+      ],
+      [
+        125,
+        125,
+        222,
+        222
+      ],
+      [
+        155,
+        155,
+        272,
+        272
+      ],
+      [
+        185,
+        185,
+        322,
+        322
+      ],
+      [
+        215,
+        215,
+        372,
+        372
+      ],
+      [
+        244,
+        244,
+        422,
+        422
+      ],
+      [
+        275,
+        275,
+        472,
+        472
+      ],
+      [
+        304,
+        304,
+        522,
+        522
+      ],
+      [
+        334,
+        334,
+        572,
+        572
+      ],
+      [
+        365,
+        365,
+        622,
+        622
+      ],
+      [
+        395,
+        395,
+        672,
+        672
+      ],
+      [
+        425,
+        425,
+        722,
+        722
+      ],
+      [
+        455,
+        455,
+        772,
+        772
+      ],
+      [
+        485,
+        485,
+        822,
+        822
+      ],
+      [
+        515,
+        515,
+        872,
+        865
+      ],
+      [
+        545,
+        545,
+        922,
+        906
+      ],
+      [
+        575,
+        575,
+        972,
+        956
+      ],
+      [
+        605,
+        605,
+        1022,
+        1006
+      ],
+      [
+        631,
+        631,
+        1049,
+        1033
+      ],
+      [
+        631,
+        631,
+        1049,
+        1033
+      ]
+    ]
+  },
+  "Brave Linux 1.101.67": {
+    "MDN": {
+      "tracks": [
+        [
+          "audio",
+          "live"
+        ],
+        [
+          "video",
+          "live"
+        ]
+      ],
+      "peak": 0.09364981949329376,
+      "frames": 62
+    },
+    "source change": [
+      {
+        "mode": "change",
+        "extension": false,
+        "events": [
+          "added video",
+          "added audio"
+        ],
+        "prior": [
+          "live",
+          "live"
+        ],
+        "current": [
+          [
+            "audio",
+            "live",
+            true
+          ],
+          [
+            "audio",
+            "live",
+            false
+          ],
+          [
+            "video",
+            "live",
+            true
+          ],
+          [
+            "video",
+            "live",
+            false
+          ]
+        ]
+      }
+    ],
+    "HD default": [
+      {
+        "mode": "hd",
+        "extension": false,
+        "fcast": "connected",
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 192,
+            "frameWidth": 640,
+            "frameHeight": 360,
+            "framesPerSecond": 30,
+            "codec": "video/VP8"
+          }
+        ]
+      }
+    ],
+    "FCast": [
+      {
+        "mode": "private",
+        "extension": false,
+        "mdns": 2,
+        "omit": true
+      },
+      {
+        "mode": "private",
+        "extension": false,
+        "fcast": "connected",
+        "stats": [
+          {
+            "type": "outbound-rtp",
+            "kind": "audio",
+            "codec": "audio/opus"
+          },
+          {
+            "type": "outbound-rtp",
+            "kind": "video",
+            "framesEncoded": 194,
+            "frameWidth": 480,
+            "frameHeight": 270,
+            "framesPerSecond": 29,
+            "qualityLimitationReason": "none",
+            "codec": "video/VP8"
+          }
+        ]
+      },
+      {
+        "fcastExit": 0
+      }
+    ],
+    "decoded": [
+      [
+        25,
+        25,
+        43,
+        43
+      ],
+      [
+        55,
+        55,
+        92,
+        92
+      ],
+      [
+        82,
+        82,
+        143,
+        143
+      ],
+      [
+        111,
+        111,
+        193,
+        193
+      ],
+      [
+        142,
+        142,
+        243,
+        243
+      ],
+      [
+        170,
+        170,
+        293,
+        293
+      ],
+      [
+        194,
+        194,
+        324,
+        324
+      ],
+      [
+        194,
+        194,
+        324,
+        324
+      ]
+    ],
+    "network": {
+      "connect_calls": 0,
+      "ip_destinations_observed": 46,
+      "test_origin_destinations": 0
+    }
+  },
+  "firefox 162.0.1 loopback": [
+    {
+      "mode": "webm",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -129,
+          0,
+          254,
+          3
+        ],
+        [
+          -33,
+          -133,
+          0,
+          254,
+          3
+        ],
+        [
+          -33,
+          -135,
+          0,
+          254,
+          3
+        ],
+        [
+          -33,
+          -136,
+          0,
+          254,
+          3
+        ],
+        [
+          -33,
+          -139,
+          0,
+          254,
+          3
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 53,
+          "frameWidth": 320,
+          "frameHeight": 180,
+          "framesPerSecond": 29,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 53,
+          "frameWidth": 320,
+          "frameHeight": 180,
+          "framesPerSecond": 30,
+          "packetsReceived": 99,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0.027498710600658442,
+          "packetsReceived": 90,
+          "codec": "audio/opus"
+        }
+      ],
+      "otherTime": 1.804875,
+      "localMuted": true
+    },
+    {
+      "mode": "mp4",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -32,
+          -133,
+          0,
+          215,
+          4
+        ],
+        [
+          -33,
+          -129,
+          0,
+          214,
+          2
+        ],
+        [
+          -32,
+          -132,
+          0,
+          213,
+          6
+        ],
+        [
+          -33,
+          -133,
+          0,
+          214,
+          4
+        ],
+        [
+          -32,
+          -132,
+          0,
+          214,
+          4
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 53,
+          "frameWidth": 320,
+          "frameHeight": 180,
+          "framesPerSecond": 30,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 53,
+          "frameWidth": 320,
+          "frameHeight": 180,
+          "framesPerSecond": 30,
+          "packetsReceived": 98,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0.02751203033226334,
+          "packetsReceived": 89,
+          "codec": "audio/opus"
+        }
+      ],
+      "otherTime": 1.694854,
+      "localMuted": true
+    },
+    {
+      "mode": "denied",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -150,
+          -150,
+          0,
+          0,
+          0
+        ],
+        [
+          -150,
+          -150,
+          0,
+          0,
+          0
+        ],
+        [
+          -150,
+          -150,
+          0,
+          0,
+          0
+        ],
+        [
+          -150,
+          -150,
+          0,
+          0,
+          0
+        ],
+        [
+          -150,
+          -150,
+          0,
+          0,
+          0
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 2,
+          "frameWidth": 320,
+          "frameHeight": 180,
+          "framesPerSecond": 1,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 2,
+          "frameWidth": 320,
+          "frameHeight": 180,
+          "framesPerSecond": 1,
+          "packetsReceived": 2,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 187,
+          "codec": "audio/opus"
+        }
+      ],
+      "otherTime": 3.655416,
+      "localMuted": true
+    }
+  ],
+  "brave 159.0.8154.113 loopback": [
+    {
+      "mode": "mp4",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -32,
+          -110,
+          2,
+          252,
+          3
+        ],
+        [
+          -33,
+          -135,
+          0,
+          254,
+          3
+        ],
+        [
+          -32,
+          -130,
+          1,
+          253,
+          3
+        ],
+        [
+          -33,
+          -132,
+          0,
+          254,
+          1
+        ],
+        [
+          -32,
+          -133,
+          0,
+          254,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 91,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 51,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 250,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.863966,
+      "localMuted": true
+    },
+    {
+      "mode": "webm",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -32,
+          -112,
+          2,
+          253,
+          1
+        ],
+        [
+          -33,
+          -136,
+          1,
+          253,
+          1
+        ],
+        [
+          -33,
+          -132,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -134,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -128,
+          0,
+          254,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 90,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 51,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 245,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.857742,
+      "localMuted": true
+    },
+    {
+      "mode": "blob",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -109,
+          2,
+          253,
+          1
+        ],
+        [
+          -32,
+          -134,
+          0,
+          254,
+          3
+        ],
+        [
+          -33,
+          -134,
+          1,
+          253,
+          3
+        ],
+        [
+          -32,
+          -136,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -131,
+          0,
+          254,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "qualityLimitationReason": "none",
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 92,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 253,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.839126,
+      "localMuted": true
+    },
+    {
+      "mode": "mse",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -103,
+          0,
+          214,
+          0
+        ],
+        [
+          -33,
+          -127,
+          0,
+          215,
+          3
+        ],
+        [
+          -32,
+          -129,
+          0,
+          214,
+          3
+        ],
+        [
+          -33,
+          -136,
+          0,
+          215,
+          1
+        ],
+        [
+          -33,
+          -131,
+          0,
+          215,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 31,
+          "qualityLimitationReason": "none",
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 92,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 51,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 246,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.856045,
+      "localMuted": true
+    },
+    {
+      "mode": "cors",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -109,
+          2,
+          252,
+          5
+        ],
+        [
+          -32,
+          -134,
+          1,
+          253,
+          3
+        ],
+        [
+          -33,
+          -133,
+          0,
+          254,
+          3
+        ],
+        [
+          -32,
+          -135,
+          1,
+          253,
+          1
+        ],
+        [
+          -33,
+          -134,
+          0,
+          254,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 54,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "qualityLimitationReason": "none",
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 92,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 54,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 250,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.848242,
+      "localMuted": true
+    },
+    {
+      "mode": "private",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -32,
+          -105,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -133,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -135,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -138,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -136,
+          0,
+          254,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "qualityLimitationReason": "none",
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 91,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 51,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 251,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.847275,
+      "localMuted": true
+    },
+    {
+      "mode": "denied",
+      "extension": false,
+      "error": "SecurityError",
+      "message": "Failed to execute 'captureStream' on 'HTMLMediaElement': Cannot capture from element with cross-origin data"
+    },
+    {
+      "mode": "hls",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -108,
+          0,
+          214,
+          3
+        ],
+        [
+          -33,
+          -131,
+          0,
+          214,
+          3
+        ],
+        [
+          -33,
+          -130,
+          0,
+          214,
+          3
+        ],
+        [
+          -33,
+          -134,
+          0,
+          215,
+          1
+        ],
+        [
+          -33,
+          -134,
+          0,
+          215,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 31,
+          "qualityLimitationReason": "none",
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 91,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 51,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 252,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.910268,
+      "localMuted": true
+    },
+    {
+      "mode": "dash",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -32,
+          -106,
+          0,
+          214,
+          3
+        ],
+        [
+          -33,
+          -129,
+          0,
+          215,
+          3
+        ],
+        [
+          -32,
+          -129,
+          0,
+          214,
+          3
+        ],
+        [
+          -33,
+          -136,
+          0,
+          215,
+          1
+        ],
+        [
+          -32,
+          -132,
+          0,
+          215,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 31,
+          "qualityLimitationReason": "none",
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 90,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 51,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 260,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.85961,
+      "localMuted": true
+    },
+    {
+      "mode": "live",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -32,
+          -109,
+          0,
+          215,
+          1
+        ],
+        [
+          -33,
+          -137,
+          0,
+          215,
+          1
+        ],
+        [
+          -33,
+          -129,
+          0,
+          215,
+          1
+        ],
+        [
+          -33,
+          -130,
+          0,
+          215,
+          1
+        ],
+        [
+          -32,
+          -130,
+          0,
+          215,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "qualityLimitationReason": "none",
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 90,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 251,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.846309,
+      "localMuted": true
+    }
+  ],
+  "chromium 159.0.8154.112 loopback": [
+    {
+      "mode": "mp4",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -33,
+          -109,
+          2,
+          252,
+          5
+        ],
+        [
+          -32,
+          -137,
+          0,
+          254,
+          3
+        ],
+        [
+          -33,
+          -132,
+          1,
+          253,
+          1
+        ],
+        [
+          -32,
+          -132,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -132,
+          0,
+          254,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 31,
+          "qualityLimitationReason": "none",
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 91,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 51,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 251,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.858315,
+      "localMuted": true
+    },
+    {
+      "mode": "webm",
+      "extension": false,
+      "rtc": true,
+      "samples": [
+        [
+          -32,
+          -106,
+          0,
+          255,
+          3
+        ],
+        [
+          -33,
+          -129,
+          0,
+          254,
+          1
+        ],
+        [
+          -32,
+          -134,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -133,
+          0,
+          254,
+          1
+        ],
+        [
+          -33,
+          -128,
+          0,
+          254,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "codec": "audio/opus"
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "video",
+          "framesEncoded": 52,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "qualityLimitationReason": "none",
+          "codec": "video/VP8"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "totalAudioEnergy": 0,
+          "packetsReceived": 91,
+          "codec": "audio/opus"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "video",
+          "framesDecoded": 51,
+          "frameWidth": 480,
+          "frameHeight": 270,
+          "framesPerSecond": 30,
+          "packetsReceived": 255,
+          "codec": "video/VP8"
+        }
+      ],
+      "otherTime": 1.84527,
+      "localMuted": true
+    },
+    {
+      "mode": "denied",
+      "extension": false,
+      "error": "SecurityError",
+      "message": "Failed to execute 'captureStream' on 'HTMLMediaElement': Cannot capture from element with cross-origin data"
+    }
+  ]
+}
