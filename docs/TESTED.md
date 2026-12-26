@@ -8,7 +8,7 @@ Last run on 2026-12-25. **No physical phone, TV or home network has been used ye
 | The same cast with Brave in the background, then with the phone locked for 25 s | Kept playing at 26 to 29 frames per second |
 | Brave on Linux to the TV app, with a pause and a 4 s network cut | Median 0.24 s behind. Reconnected by itself, and the delay recovered. |
 | Extension in Brave and Chromium on Linux, against a test TV | 1080p at 30 frames per second. Only the chosen video is sent, and nothing about the site. Blocked media sends nothing. |
-| A website's own Cast button | Opens Element Cast's list, with Chromecast still offered |
+| A website's own Cast button | Opens Bubo's list, with Chromecast still offered |
 | Taps on a hidden or covered panel | Ignored |
 | Video file from the phone app | Plays, pauses and skips from the phone and from the TV remote |
 | Sharing one app (Android 16 phone) | That app's picture and sound arrive. Another app's tone was 40 dB lower. |

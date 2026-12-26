@@ -26,9 +26,9 @@ Encoded picture and sound of the one source you picked, its size and format, the
 
 - A page can draw around the panel to mislead you. The worst result is that this page's own video plays on your paired TV.
 - With "Use the Cast button of every website" on, the page can tell that the extension is installed.
-- Android's own dialog also offers "Share entire screen". Element Cast asks you to pick one app, but Android gives it no reliable way to tell which one you chose.
+- Android's own dialog also offers "Share entire screen". Bubo asks you to pick one app, but Android gives it no reliable way to tell which one you chose.
 - An app that blocks screenshots shows black on the TV, but its sound can still be sent if that app allows audio capture.
 - Anyone who can use your unlocked phone or computer account can use its paired TVs. Remove a device on the TV under "Paired devices". That also ends its cast.
 - The desktop key is a file only your account can read. Phones and TVs keep theirs in the Android keystore.
 - Someone on your network can still get in the way, for example by announcing a false address for your TV. The cast then fails, and nothing is sent to them.
-- On the phone, the browser and the Element Cast app talk without encryption inside the phone. An app that takes over that connection at the exact moment it opens could see the video. It could not get into the TV.
+- On the phone, the browser and the Bubo app talk without encryption inside the phone. An app that takes over that connection at the exact moment it opens could see the video. It could not get into the TV.
