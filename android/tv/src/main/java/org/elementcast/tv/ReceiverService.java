@@ -85,7 +85,7 @@ public final class ReceiverService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int id) {
-        startForeground(1, new Notification.Builder(this, "ready").setSmallIcon(R.drawable.ic_cast)
+        startForeground(1, new Notification.Builder(this, "ready").setSmallIcon(org.elementcast.core.R.drawable.bubo_mono)
             .setContentTitle(getString(R.string.ready_title))
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, ScreenActivity.class), PendingIntent.FLAG_IMMUTABLE))
             .build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);

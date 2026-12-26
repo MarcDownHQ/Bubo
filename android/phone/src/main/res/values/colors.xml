@@ -1,5 +1,4 @@
 <resources>
-    <color name="ground">#10151B</color>
     <color name="surface">#FAF8F3</color>
     <color name="raised">#ECE8DE</color>
     <color name="ink">#1B1F24</color>

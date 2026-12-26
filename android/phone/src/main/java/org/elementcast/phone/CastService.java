@@ -92,7 +92,7 @@ public final class CastService extends Service {
         Cast now = cast;
         boolean sharing = starting || now != null && !now.controllable();
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder note = new Notification.Builder(this, now == null && !sharing ? "ready" : "active").setSmallIcon(R.drawable.ic_cast)
+        Notification.Builder note = new Notification.Builder(this, now == null && !sharing ? "ready" : "active").setSmallIcon(org.elementcast.core.R.drawable.bubo_mono)
             .setContentTitle(now == null ? getString(R.string.channel_ready) : getString(R.string.now, now.tv)).setContentIntent(open).setOngoing(true);
         if (now != null) note.addAction(new Notification.Action.Builder((Icon) null, getString(R.string.stop),
             PendingIntent.getService(this, 1, new Intent(this, CastService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)).build());
@@ -199,7 +199,7 @@ public final class CastService extends Service {
     synchronized boolean ask(Bridge.Ask next) {
         if (ask != null) return false;
         ask = next;
-        if (screen == null) getSystemService(NotificationManager.class).notify(ASK, new Notification.Builder(this, "ask").setSmallIcon(R.drawable.ic_cast)
+        if (screen == null) getSystemService(NotificationManager.class).notify(ASK, new Notification.Builder(this, "ask").setSmallIcon(org.elementcast.core.R.drawable.bubo_mono)
             .setContentTitle(getString(R.string.browser_ask, next.name()) + " " + next.code().substring(0, 3) + " " + next.code().substring(3)).setContentText(getString(R.string.browser_ask_help)).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
         changed();
