@@ -12,7 +12,7 @@
     <LinearLayout android:id="@+id/idle" android:layout_width="match_parent" android:layout_height="match_parent"
         android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="72dp" android:paddingVertical="48dp">
         <ImageView android:layout_width="72dp" android:layout_height="72dp" android:layout_marginBottom="28dp"
-            android:contentDescription="@null" android:src="@drawable/bubo_mono"/>
+            android:contentDescription="@null" android:src="@drawable/bubo"/>
         <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:fontFamily="sans-serif-light" android:text="@string/idle_title" android:textColor="@color/ink" android:textSize="48sp"/>
         <TextView android:id="@+id/help" android:layout_width="match_parent" android:layout_height="wrap_content"

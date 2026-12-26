@@ -1,5 +1,9 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ground"/>
-    <foreground android:drawable="@drawable/bubo"/>
-    <monochrome android:drawable="@drawable/bubo"/>
+    <foreground>
+        <inset android:drawable="@drawable/bubo" android:inset="23%"/>
+    </foreground>
+    <monochrome>
+        <inset android:drawable="@drawable/bubo_mono" android:inset="23%"/>
+    </monochrome>
 </adaptive-icon>
