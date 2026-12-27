@@ -1,0 +1,13 @@
+namespace probe
+
+test "the control frame length includes the type" {
+    assert payload_size([0u8, 0, 0, 3, 0])? == 2
+    assert payload_size([0u8, 4, 0, 1, 0])? == 262144
+}
+
+test "reject short, empty, oversized and media frames before allocating" {
+    assert (payload_size([0u8, 0]) ?? 0) == 0
+    assert (payload_size([0u8, 0, 0, 1, 0]) ?? 0) == 0
+    assert (payload_size([0u8, 4, 0, 2, 0]) ?? 0) == 0
+    assert (payload_size([0u8, 0, 0, 9, 1]) ?? 0) == 0
+}
