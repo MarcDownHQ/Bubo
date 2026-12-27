@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { ArrowLeft, Cast, ChevronDown, Globe, Plus, SlidersHorizontal, TvMinimal } from '@lucide/svelte'
-  import { android, link } from '../../companion.js'
+  import { android, link } from '../../lib/companion'
   import { everywhere, type Reply, type Tv } from '../../lib/messages'
   import { words } from '../../lib/words'
 
@@ -10,7 +10,8 @@
   let screen = $state<'home' | 'settings' | 'pair'>('home')
   let tvs = $state<Tv[]>([])
   let saved = $state('')
-  let selected = $derived(tvs.find(tv => tv.paired && tv.id === saved) ?? tvs.find(tv => tv.paired))
+  let paired = $derived(tvs.filter(tv => tv.paired))
+  let selected = $derived(paired.find(tv => tv.id === saved) ?? (paired.length === 1 ? paired[0] : undefined))
   let confirmRemove = $state('')
   let expanded = $state(false)
   let allowSites = $state(false)
@@ -121,7 +122,7 @@
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
     if (!tab?.id || !/^(?:https?|file):/.test(tab.url ?? '')) return
     const all = { tabId: tab.id, allFrames: true }
-    await chrome.scripting.executeScript({ target: all, files: ['words.js', 'capture.js', 'content.js'] })
+    await chrome.scripting.executeScript({ target: all, files: ['cast.js'] })
     const found = await chrome.scripting.executeScript({ target: all, func: () => globalThis.elementCastSize?.() ?? 0 })
     const [best] = found.filter(frame => frame.result).sort((a, b) => (b.result ?? 0) - (a.result ?? 0))
     if (best) target = { tabId: tab.id, frameIds: [best.frameId] }
@@ -198,7 +199,7 @@
     {#if selected}
       <button class="spread destination" aria-expanded={expanded} onclick={() => expanded = !expanded}>
         <span>
-          <small class={{online: selected.online}}>{selected.online ? 'Ready' : 'Not seen on the network'}</small>
+          <small class={{online: selected.online}}>{selected.online ? 'Ready' : 'Paired, using saved address'}</small>
           <strong>{selected.name}</strong>
         </span>
         <ChevronDown class={expanded ? 'rotate-180' : ''} />
@@ -206,7 +207,7 @@
     {/if}
     {#if !selected || expanded}
       <section class="stack">
-        <h2>{selected ? 'Choose a TV' : 'Add a TV'}</h2>
+        <h2>{paired.length ? 'Choose a TV' : 'Add a TV'}</h2>
         {#if !tvs.length}
           <p>Looking for TVs. Open Bubo TV on the same network.</p>
         {/if}
@@ -214,7 +215,7 @@
           <div class="row device">
             {#if tv.paired}
               <button class="min-w-0 flex-1 text-start" onclick={() => choose(tv.id)}>
-                {tv.name}<small>{tv.online ? 'Ready' : 'Not seen on the network'}</small>
+                {tv.name}<small>{tv.online ? 'Ready' : 'Paired, using saved address'}</small>
               </button>
               <button aria-label={'Remove ' + tv.name} onclick={() => {
                 if (confirmRemove === tv.id) port.postMessage({ t: 'forget', id: tv.id })

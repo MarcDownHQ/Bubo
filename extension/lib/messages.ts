@@ -10,3 +10,12 @@ export type Reply =
   | { t: 'failed' | 'stopped'; reason: string }
   | { t: 'state'; state: string; volume: number; position: number }
   | { t: 'control'; action: string; by: number }
+
+export type Request =
+  | { t: 'list' | 'cancel' | 'stop' | 'pause' | 'resume' }
+  | { t: 'pair'; id?: string; address?: string }
+  | { t: 'forget'; id: string }
+  | { t: 'code'; code: string }
+  | { t: 'start'; tv: string; spec: {video: {width: number; height: number}; audio?: {rate: number; channels: number}} }
+  | { t: 'volume'; level: number }
+  | { t: 'a' | 'v'; k: boolean; p: number; d: string }

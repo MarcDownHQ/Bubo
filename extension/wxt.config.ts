@@ -15,7 +15,7 @@ export default defineConfig({
   },
   hooks: {
     'build:publicAssets'(_, files) {
-      for (const relativeDest of [...Object.values(icons), 'capture.js', 'content.js', 'words.js', 'button.js', 'hook.js']) {
+      for (const relativeDest of Object.values(icons)) {
         files.push({ relativeDest, absoluteSrc: resolve(relativeDest) })
       }
     }
