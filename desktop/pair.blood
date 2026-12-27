@@ -2,7 +2,7 @@ namespace bridge
 
 fn code(sender: [u8], tv: [u8], own: [u8], theirs: [u8]) -> str {
     let hash = std.crypto.Sha256.new()
-    hash.update("element-cast pairing 1")
+    hash.update("bubo pairing 1")
     hash.update(sender)
     hash.update(tv)
     hash.update(own)

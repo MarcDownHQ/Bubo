@@ -294,7 +294,7 @@ class Receiver:
             theirs = base64.b64decode(wire.expect("reveal")["nonce"], validate=True)
             if len(theirs) != 32 or not hmac.compare_digest(digest(theirs), commit):
                 raise ValueError
-            proof = digest(b"element-cast pairing 1", wire.peer, self.fingerprint, theirs, own)
+            proof = digest(b"bubo pairing 1", wire.peer, self.fingerprint, theirs, own)
             code = int.from_bytes(proof[:4]) % 1000000
             print(f"Pair {ascii(name[:40])} with code {code:06d}", flush=True)
             wire.expect("confirm", 100)

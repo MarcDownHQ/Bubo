@@ -61,5 +61,5 @@ public final class WireTest {
         assertNotEquals(code, Pairing.code("01".repeat(32), "02".repeat(32), tv, sender));
     }
 
-    static final String VECTOR = "384499";
+    static final String VECTOR = "138375";
 }

@@ -29,7 +29,7 @@ public final class Pairing {
     }
 
     public static String code(String sender, String tv, byte[] senderNonce, byte[] tvNonce) {
-        byte[] hash = sha256("element-cast pairing 1".getBytes(StandardCharsets.US_ASCII),
+        byte[] hash = sha256("bubo pairing 1".getBytes(StandardCharsets.US_ASCII),
             unhex(sender), unhex(tv), senderNonce, tvNonce);
         return String.format(Locale.ROOT, "%06d", (ByteBuffer.wrap(hash).getInt() & 0xffffffffL) % 1_000_000);
     }
