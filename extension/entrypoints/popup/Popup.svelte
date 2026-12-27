@@ -25,7 +25,7 @@
   let code = $state('')
   let promptCode = $state(false)
   let input = $state<HTMLInputElement>()
-  let target = $state<chrome.scripting.InjectionTarget>()
+  let target = $state.raw<chrome.scripting.InjectionTarget>()
 
   function connect() {
     port = chrome.runtime.connect({ name: 'popup' })
