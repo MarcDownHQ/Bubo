@@ -1,10 +1,10 @@
 <resources>
+    <string name="brand">Bubo</string>
     <string name="app">Bubo TV</string>
     <string name="channel">Ready to receive</string>
     <string name="ready_title">Ready to receive video</string>
-    <string name="idle_title">Ready when you are</string>
-    <string name="idle_steps">On your phone or computer, press Cast and pick this TV.</string>
-    <string name="address">On your network as %1$s, address %2$s</string>
+    <string name="idle_title">Ready to cast</string>
+    <string name="idle_steps">Open Bubo on your phone or computer and choose this TV.</string>
     <string name="offline">This TV is not on a local network.</string>
     <string name="devices">Paired devices</string>
     <string name="no_devices">No device is paired yet. Open Bubo on your phone or computer and add this TV.</string>
@@ -12,8 +12,8 @@
     <string name="remove_text">It will need to pair again before it can cast to this TV.</string>
     <string name="remove_yes">Remove</string>
     <string name="cancel">Cancel</string>
-    <string name="open_auto_on">Opens by itself when you cast: on</string>
-    <string name="open_auto_off">Opens by itself when you cast: off</string>
+    <string name="open_auto_on">Auto-open on</string>
+    <string name="open_auto_off">Auto-open off</string>
     <string name="open_auto_help">Allow Bubo TV to display over other apps, then come back.</string>
     <string name="open_auto_missing">This TV has no screen for that permission. Keep Bubo TV open to receive a cast.</string>
     <string name="pair_title">%1$s wants to cast to this TV</string>
@@ -28,5 +28,4 @@
     <string name="ended_lost">The connection was lost.</string>
     <string name="ended_unsupported">This TV cannot play that video format.</string>
     <string name="ended_error">That video could not be played.</string>
-    <string name="code" translatable="false">%1$s %2$s</string>
 </resources>
