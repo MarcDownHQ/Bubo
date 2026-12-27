@@ -83,11 +83,18 @@ fn read_exact(conn: Socket, n: u64) -> std.bytes.Bytes needs { Native } fails { 
     buf
 }
 
-fn read(conn: Socket) -> str needs { Native } fails { Error } {
-    let header = read_exact(conn, 5)?
+fn payload_size(header: [u8]) -> u64 fails { Error } {
+    if header.len() != 5 || header[4] != 0 { fail .Protocol }
     let len = std.bytes.load_u32_be(header, 0).to_u64()
-    if header.view_of()[4] != 0 || len < 3 || len > 262145 { fail .Protocol }
-    read_exact(conn, len - 1)?.to_str() ?? fail .Protocol
+    if len < 3 || len > 262145 { fail .Protocol }
+    len - 1
+}
+
+fn read(conn: Socket) -> str needs { Native } fails { Error } {
+    let n = payload_size(read_exact(conn, 5)?)?
+    let json = read_exact(conn, n)?.to_str() ?? fail .Protocol
+    if field(json, "t") == "" { fail .Protocol }
+    json
 }
 
 fn field(msg: str, key: str) -> str {
