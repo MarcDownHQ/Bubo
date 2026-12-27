@@ -49,6 +49,7 @@ final class Playback {
     private final Pace pace = new Pace();
     private final long created = SystemClock.elapsedRealtime();
     private volatile Feed feed;
+    private long generation;
     private int ticks;
     private boolean ready;
 
@@ -113,11 +114,17 @@ final class Playback {
         player.prepare();
     }
 
-    boolean add(Wire.Frame frame) { return feed.add(frame); }
+    synchronized boolean add(long current, Wire.Frame frame) {
+        return current != generation || feed.add(frame);
+    }
 
-    void end() { feed.end(); }
+    synchronized void end(long current) { if (current == generation) feed.end(); }
 
-    void flush() { load(); }
+    synchronized void flush(long next) {
+        if (next <= generation) return;
+        generation = next;
+        load();
+    }
 
     void pause() { player.pause(); }
 
@@ -154,7 +161,7 @@ final class Playback {
         DecoderCounters counters = player.getVideoDecoderCounters();
         if (counters != null) counters.ensureUpdated();
         JSONObject state = Wire.message("state", "state", paused() ? "paused" : ready ? "playing" : "buffering",
-            "volume", volume(), "buffer", Math.max(0, feed.endUs() - position) / 1000,
+            "generation", generation, "volume", volume(), "buffer", Math.max(0, feed.endUs() - position) / 1000,
             "rendered", counters == null ? 0 : counters.renderedOutputBufferCount,
             "dropped", counters == null ? 0 : counters.droppedBufferCount);
         try { if (ready) state.put("position", feed.sender(position)); } catch (org.json.JSONException e) { throw new IllegalStateException(e); }

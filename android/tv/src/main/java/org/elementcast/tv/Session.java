@@ -127,19 +127,25 @@ final class Session implements Runnable {
 
     private void receiveMedia(Session owner) throws IOException {
         Playback target = owner.playback;
+        long generation = 0;
         while (true) {
             Wire.Frame frame = wire.read();
             if (frame.type != Wire.JSON) {
-                if (!target.add(frame)) throw new IOException("Sender is flooding");
+                if (!target.add(generation, frame)) throw new IOException("Sender is flooding");
             } else switch (frame.kind()) {
                 case "ping" -> {}
-                case "flush" -> service.onMain(() -> {
-                    if (!owner.closed) target.flush();
-                });
-                case "end" -> target.end();
+                case "flush" -> generation = owner.flush(frame);
+                case "end" -> target.end(generation);
                 default -> throw new IOException("Unexpected media message");
             }
         }
+    }
+
+    private long flush(Wire.Frame frame) throws IOException {
+        long next = frame.json.optLong("generation");
+        if (next <= 0 || playback == null) throw new IOException("Invalid seek");
+        service.onMain(() -> { if (!closed) playback.flush(next); });
+        return next;
     }
 
     private void serve() throws IOException, InterruptedException {
@@ -165,6 +171,7 @@ final class Session implements Runnable {
                     service.finish(this, "stopped");
                     return;
                 }
+                case "flush" -> flush(frame);
                 case "pause" -> service.main(() -> { if (playback != null) playback.pause(); });
                 case "resume" -> service.main(() -> { if (playback != null) playback.resume(); });
                 case "volume" -> {
@@ -181,6 +188,7 @@ final class Session implements Runnable {
     Playback playback() { return playback; }
 
     void send(JSONObject message) {
+        if (media == null && message.optString("t").equals("state")) return;
         try {
             sender.execute(() -> {
                 try { wire.write(Wire.Frame.json(message)); } catch (IOException e) { close(); }

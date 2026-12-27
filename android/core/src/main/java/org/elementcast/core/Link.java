@@ -50,7 +50,7 @@ public final class Link {
     private JSONObject spec;
     private Events events;
     private boolean live, done, skipping, connected, stopping;
-    private long backlog, position;
+    private long backlog, position, generation;
     private Wire wire;
 
     public Link(Identity identity, String name, Dialer dialer) {
@@ -153,6 +153,7 @@ public final class Link {
                 synchronized (this) {
                     if (done) break;
                     wire = session.wire;
+                    generation = 0;
                     connected = true;
                     urgent.clear();
                     clear();
@@ -172,7 +173,10 @@ public final class Link {
                         synchronized (this) { done = true; }
                         break;
                     }
-                    if (frame.kind().equals("state")) synchronized (this) { position = frame.json.optLong("position", position); }
+                    if (frame.kind().equals("state")) synchronized (this) {
+                        if (frame.json.optLong("generation") != generation) continue;
+                        position = frame.json.optLong("position", position);
+                    }
                     events.message(frame.json);
                 }
             } catch (Failure e) {
@@ -278,7 +282,9 @@ public final class Link {
         clear();
         skipping = true;
         position = pts;
-        media.add(Wire.Frame.json(Wire.message("flush")));
+        Wire.Frame flush = Wire.Frame.json(Wire.message("flush", "generation", ++generation));
+        urgent.add(flush);
+        media.add(flush);
         notifyAll();
     }
 
