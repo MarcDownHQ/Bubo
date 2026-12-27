@@ -30,6 +30,8 @@ final class Cast implements Link.Events {
 
     void begin(JSONObject spec) { link.cast(peer.fingerprint, spec, this); }
 
+    android.net.Uri preview() { return source instanceof FileSource file ? file.uri : null; }
+
     long duration() { return source instanceof FileSource file ? file.duration : 0; }
 
     boolean controllable() { return !(source instanceof AppSource); }

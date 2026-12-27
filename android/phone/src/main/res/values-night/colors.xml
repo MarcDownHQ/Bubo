@@ -1,8 +1,3 @@
 <resources>
-    <color name="surface">#10151B</color>
-    <color name="raised">#1C2530</color>
-    <color name="ink">#F3F1EA</color>
-    <color name="quiet">#A3AFBD</color>
-    <color name="accent_text">#FFC145</color>
-    <bool name="light">false</bool>
+    <color name="surface">#17132B</color>
 </resources>

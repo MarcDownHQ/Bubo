@@ -24,11 +24,13 @@ final class FileSource implements Source {
     private final int video, audio;
     private final JSONObject spec;
     final long duration;
+    final Uri uri;
     private Link link;
     private long seek = -1;
     private boolean closed;
 
     FileSource(Context context, Uri uri) throws IOException {
+        this.uri = uri;
         try {
             file = context.getContentResolver().openAssetFileDescriptor(uri, "r");
             if (file == null) throw new Link.Failure("unreadable");
