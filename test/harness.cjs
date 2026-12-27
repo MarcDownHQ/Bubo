@@ -32,7 +32,7 @@ function prepare(profile) {
   delete manifest.optional_host_permissions
   fs.writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest))
   const wrapper = join(work, 'helper.sh')
-  fs.writeFileSync(wrapper, `#!/bin/sh\nELEMENT_CAST_HOME='${join(work, 'home')}' exec '${helper}' "$@"\n`, {mode:0o755})
+  fs.writeFileSync(wrapper, `#!/bin/sh\nBUBO_HOME='${join(work, 'home')}' exec '${helper}' "$@"\n`, {mode:0o755})
   const id = require('node:crypto').createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex')
     .slice(0, 32).replace(/./g, c => String.fromCharCode(97 + parseInt(c, 16)))
   if (id !== 'lnbekcaficdfkghlnghbbboehooncfgl') throw Error('Bubo extension ID changed')

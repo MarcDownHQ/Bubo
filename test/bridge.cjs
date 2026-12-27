@@ -10,7 +10,7 @@ const binary = resolve(process.argv[2] ?? join(__dirname, '../dist/bubo-bridge')
 const origin = 'chrome-extension://lnbekcaficdfkghlnghbbboehooncfgl/'
 const work = fs.mkdtempSync(join(tmpdir(), 'bubo-bridge-'))
 const config = join(work, 'config')
-const env = {...process.env, ELEMENT_CAST_HOME:join(work,'home'), XDG_CONFIG_HOME:config}
+const env = {...process.env, BUBO_HOME:join(work,'home'), XDG_CONFIG_HOME:config}
 const tv = new FakeTV(work)
 let child
 

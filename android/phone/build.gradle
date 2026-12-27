@@ -25,9 +25,9 @@ android {
     signingConfigs {
         if (rootProject.ext.signingFile) release {
             storeFile file(rootProject.ext.signingFile)
-            storePassword System.getenv('ELEMENT_CAST_KEYSTORE_PASSWORD')
-            keyAlias System.getenv('ELEMENT_CAST_KEY_ALIAS')
-            keyPassword System.getenv('ELEMENT_CAST_KEY_PASSWORD')
+            storePassword System.getenv('BUBO_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('BUBO_KEY_ALIAS')
+            keyPassword System.getenv('BUBO_KEY_PASSWORD')
         }
     }
     dependenciesInfo { includeInApk = false }

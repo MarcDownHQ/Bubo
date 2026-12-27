@@ -80,7 +80,7 @@ fn run() needs { Host } fails { Error } {
         std.sys.Stdio.eprintln("usage: bubo-bridge install | uninstall | version")
         fail .Protocol
     }
-    serve(std.sys.Env.var_non_empty("ELEMENT_CAST_HOME") ?? "$root/element-cast")?
+    serve(std.sys.Env.var_non_empty("BUBO_HOME") ?? "$root/bubo")?
 }
 
 pub fn main() -> u8 {

@@ -28,7 +28,7 @@ async function test(binary) {
   socket.setMulticastInterface(ip)
   const home = mkdtempSync(join(tmpdir(), 'bubo-discovery-'))
   const child = spawn(binary, ['chrome-extension://lnbekcaficdfkghlnghbbboehooncfgl/'], {
-    env:{...process.env, ELEMENT_CAST_HOME:home}, stdio:['pipe', 'pipe', 'inherit'], timeout:8000
+    env:{...process.env, BUBO_HOME:home}, stdio:['pipe', 'pipe', 'inherit'], timeout:8000
   })
   const closed = once(child, 'close')
   let replied = false, found = false
