@@ -53,9 +53,14 @@ async function close() {
 }
 async function test() {
   fs.mkdirSync(join(config,'chromium'), {recursive:true})
-  const manifest = join(config,'chromium/NativeMessagingHosts/dev.marcdown.bubo.bridge.json')
+  const hosts = join(config, 'chromium/NativeMessagingHosts')
+  const host = 'dev.marcdown.bubo.bridge'
+  const manifest = join(hosts, host + '.json')
   execFileSync(binary, ['install'], {env})
-  assert.deepEqual(JSON.parse(fs.readFileSync(manifest)).allowed_origins,[origin])
+  assert.deepEqual(fs.readdirSync(hosts), [host + '.json'])
+  const installed = JSON.parse(fs.readFileSync(manifest))
+  assert.equal(installed.name, host)
+  assert.deepEqual(installed.allowed_origins, [origin])
   execFileSync(binary, ['uninstall'], {env})
   assert.ok(!fs.existsSync(manifest))
   const address = '127.0.0.1:' + await tv.listen()
