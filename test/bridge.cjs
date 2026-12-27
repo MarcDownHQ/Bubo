@@ -1,0 +1,117 @@
+const assert = require('node:assert/strict')
+const {spawn, execFileSync} = require('node:child_process')
+const {once} = require('node:events')
+const fs = require('node:fs')
+const {tmpdir} = require('node:os')
+const {join, resolve} = require('node:path')
+const {FakeTV} = require('./tv.cjs')
+
+const binary = resolve(process.argv[2] ?? join(__dirname, '../dist/bubo-bridge'))
+const origin = 'chrome-extension://lnbekcaficdfkghlnghbbboehooncfgl/'
+const work = fs.mkdtempSync(join(tmpdir(), 'bubo-bridge-'))
+const config = join(work, 'config')
+const env = {...process.env, ELEMENT_CAST_HOME:join(work,'home'), XDG_CONFIG_HOME:config}
+const tv = new FakeTV(work)
+let child
+
+function launch() {
+  child = spawn(binary, [origin], {env, stdio:['pipe','pipe','inherit']})
+  const proc = child
+  let data = Buffer.alloc(0)
+  async function* messages() {
+    for await (const chunk of proc.stdout) {
+      data = Buffer.concat([data, chunk])
+      while (data.length >= 4 && data.length >= data.readUInt32LE() + 4) {
+        const n = data.readUInt32LE() + 4
+        yield JSON.parse(data.subarray(4,n))
+        data = data.subarray(n)
+      }
+    }
+  }
+  const stream = messages()
+  return async function next(kind) {
+    const timeout = setTimeout(() => { console.error('timed out waiting for', kind); proc.kill() }, 10000)
+    try {
+      for (;;) {
+        const {value, done} = await stream.next()
+        if (done) throw Error('helper closed waiting for ' + kind)
+        if (value.t === kind) return value
+        if (!['state','tvs'].includes(value.t)) throw Error(JSON.stringify(value))
+      }
+    } finally { clearTimeout(timeout) }
+  }
+}
+function send(t,fields={}) {
+  const b = Buffer.from(JSON.stringify({t,...fields})), header = Buffer.alloc(4)
+  header.writeUInt32LE(b.length)
+  child.stdin.write(Buffer.concat([header,b]))
+}
+async function close() {
+  const exited = once(child, 'exit')
+  child.stdin.end()
+  assert.equal((await exited)[0],0)
+}
+async function test() {
+  fs.mkdirSync(join(config,'chromium'), {recursive:true})
+  const manifest = join(config,'chromium/NativeMessagingHosts/org.elementcast.bridge.json')
+  execFileSync(binary, ['install'], {env})
+  assert.deepEqual(JSON.parse(fs.readFileSync(manifest)).allowed_origins,[origin])
+  execFileSync(binary, ['uninstall'], {env})
+  assert.ok(!fs.existsSync(manifest))
+  const address = '127.0.0.1:' + await tv.listen()
+  let next = launch()
+  await next('hello')
+  send('pair',{address:'203.0.113.1'})
+  assert.equal((await next('failed')).reason,'address')
+  send('pair',{address})
+  await next('code')
+  send('code',{code:'wrong'})
+  assert.equal((await next('code')).again,true)
+  send('code',{code:tv.code})
+  await next('confirm')
+  const {id} = await next('paired')
+  assert.equal(id,tv.fingerprint.toString('hex').slice(0,16))
+  await close()
+  next = launch()
+  await next('hello')
+  send('list')
+  assert.equal((await next('tvs')).tvs[0].id,id)
+  const spec = {video:{width:1280,height:720,url:'secret'},audio:{rate:48000,channels:2},cookie:'secret'}
+  send('start',{tv:id,spec})
+  await next('ready')
+  const cast = tv.casts[0]
+  assert.ok(cast.media && cast.control !== cast.media)
+  assert.ok(!JSON.stringify(cast.spec).includes('secret'))
+  const sample = {p:123456,k:true,d:Buffer.from('video').toString('base64')}
+  send('v',{...sample,k:false})
+  send('v',sample)
+  send('a',{...sample,p:123457})
+  await next('state')
+  assert.deepEqual(cast.samples.map(s=>[s.type,s.pts,s.data.toString()]),[[1,123456,'video'],[2,123457,'video']])
+  cast.media.destroy()
+  await next('keyframe')
+  const resumed = tv.casts[1]
+  assert.notEqual(cast.session,resumed.session)
+  resumed.media.pause()
+  const big = Buffer.alloc(400000).toString('base64')
+  for(let i=0;i<48;i++)send('v',{...sample,d:big,p:i*40000})
+  send('pause')
+  await next('slow')
+  send('stop')
+  await next('stopped')
+  assert.deepEqual(resumed.messages.map(m=>m.t),['pause','stop'])
+  resumed.media.resume()
+  send('forget',{id})
+  let listing = await next('tvs')
+  if (listing.tvs.length) listing = await next('tvs')
+  assert.deepEqual(listing.tvs,[])
+  send('start',{tv:id,spec})
+  assert.equal((await next('stopped')).reason,'unpaired')
+  await close()
+  console.log('Bridge installation, pairing, dual TLS, reconnect, backpressure and removal passed')
+}
+test().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>{
+  child?.kill()
+  tv.close()
+  fs.rmSync(work,{force:true,recursive:true})
+})
