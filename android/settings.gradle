@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = 'bubo'
-include ':core', ':tv', ':phone'
+include ':core', ':design', ':tv', ':phone'
