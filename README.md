@@ -8,13 +8,15 @@ Cast a video to Android TV without sharing the rest of the tab. Your browser fet
 
 DRM and cross-origin restrictions can block capture. Bubo won't fall back to screen sharing.
 
-We've [tested Bubo](docs/TESTED.md) on Linux and Android emulators. We haven't tested on physical phones or TVs, over Wi-Fi or with a VPN. The desktop helper is untested on macOS and Windows.
+We've [tested Bubo](docs/TESTED.md) on Linux and Android emulators. We haven't tested on physical phones or TVs, over Wi-Fi or with a VPN. The desktop helper targets Linux.
 
 ## Set up Bubo
 
-Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Go 1.27.5 and `zip`. Each build replaces `dist/`.
+Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.25, a C compiler, OpenSSL 3 or later, json-c, Node.js 26, pnpm 10.33.0 and `zip`. Install development headers for OpenSSL and json-c. The build runs the tests and writes the apps, Linux helper, extension archive and checksums to `dist/`.
 
-Install `dist/bubo-tv.apk` on Android TV 10 or later. Open Bubo TV. Connect your phone or computer to the same network. If you use a VPN, allow local traffic. If discovery fails, enter the address shown in Bubo TV.
+**Upgrading to v2?** Update the TV and all senders together. They now use separate connections for media and controls. Keep the same Android signing key, reload the extension in place and rerun the helper installer to keep existing pairings.
+
+Install `dist/bubo-tv.apk` on Android TV 10 or later. Open Bubo TV. Connect your phone or computer to the same network. If you use a VPN, allow local traffic. If discovery fails, choose “Add by address” and enter the address shown in Bubo TV.
 
 ### Android phone
 
@@ -29,15 +31,15 @@ For local files, tap "Video from this phone". For Brave, link the extension to t
 
 ### Linux desktop
 
-1. Open Brave or Chromium once, then run `./dist/bubo-bridge install`. Leave the helper at that path.
+1. Open Brave or Chromium once, then run `./dist/bubo-bridge install`. The helper links to the system OpenSSL and json-c libraries. Leave the helper at that path.
 2. Unzip `dist/bubo-extension.zip` outside `dist/`. At `brave://extensions` or `chrome://extensions`, enable developer mode and load the unpacked folder.
 3. Open Bubo in the toolbar. Click "Add" next to your TV, enter the code it shows and press "Allow" with the remote.
 
 ## Cast a video
 
-Play a video, open the extension and choose "Cast the video on this page". Pick your TV. Pause or skip with the player or TV remote. Press "Stop" on the page to return to local playback.
+Play a video and open the extension. Check the selected TV, use the dropdown to change it if needed, then choose "Cast this video". Pause or skip with the player or TV remote. Press "Stop" on the page to return to local playback.
 
-To use a site's Cast button, enable it under "Websites" in Bubo. This requires access to all sites.
+To use a site's Cast button, turn on "Show Cast on videos" under Settings > Websites in Bubo. This requires access to all sites.
 
 <details>
 <summary>Share an app on Android 14 or later</summary>
