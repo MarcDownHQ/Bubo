@@ -35,6 +35,10 @@ For local files, tap "Video from this phone". For Brave, link the extension to t
 2. Unzip `dist/bubo-extension.zip` outside `dist/`. At `brave://extensions` or `chrome://extensions`, enable developer mode and load the unpacked folder.
 3. Open Bubo in the toolbar. Click "Add" next to your TV, enter the code it shows and press "Allow" with the remote.
 
+### Nightglass on Linux
+
+[Set up Nightglass](nightglass/README.md) to watch Bubo live casts as a channel or cast eligible Nightglass channels to a paired Bubo TV.
+
 ## Cast a video
 
 Play a video and open the extension. Check the selected TV, use the dropdown to change it if needed, then choose "Cast this video". Pause or skip with the player or TV remote. Press "Stop" on the page to return to local playback.
