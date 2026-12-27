@@ -29,6 +29,9 @@ final class Session implements Runnable {
     private final ScheduledFuture<?> greeting = sender.schedule(this::close, GREETING_MS, TimeUnit.MILLISECONDS);
     private Wire wire;
     private volatile Playback playback;
+    private final String token = Base64.getEncoder().encodeToString(Pairing.nonce());
+    private volatile Session media;
+    private volatile boolean closed;
     String fingerprint, name;
 
     Session(ReceiverService service, SSLSocket socket) {
@@ -45,11 +48,24 @@ final class Session implements Runnable {
             fingerprint = Identity.peer(socket);
             wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
             JSONObject hello = expect("hello");
+            if (hello.has("media")) {
+                if (hello.optInt("v") != Wire.TRANSPORT || service.peers.find(fingerprint) == null) return;
+                Session owner = service.bind(this, hello.optString("media"));
+                if (owner == null) return;
+                try {
+                    greeting.cancel(false);
+                    wire.send("hello", "v", Wire.TRANSPORT, "paired", true);
+                    receiveMedia(owner);
+                } finally {
+                    owner.close();
+                }
+                return;
+            }
             String sent = hello.optString("name").replaceAll("\\p{C}", "").trim();
             name = sent.isEmpty() ? "?" : sent.substring(0, Math.min(MAX_NAME, sent.length()));
             Peers.Peer known = service.peers.find(fingerprint);
-            wire.send("hello", "v", Wire.VERSION, "name", service.name(), "paired", known != null);
-            if (hello.optInt("v") != Wire.VERSION) return;
+            wire.send("hello", "v", Wire.TRANSPORT, "name", service.name(), "paired", known != null);
+            if (hello.optInt("v") != Wire.TRANSPORT) return;
             if (known == null) pair();
             else {
                 greeting.cancel(false);
@@ -102,21 +118,44 @@ final class Session implements Runnable {
         }
     }
 
-    private void serve() throws IOException, InterruptedException {
+    synchronized boolean bind(Session stream, String requested) {
+        if (closed || media != null || playback == null || !token.equals(requested)
+            || !fingerprint.equals(stream.fingerprint)) return false;
+        media = stream;
+        return true;
+    }
+
+    private void receiveMedia(Session owner) throws IOException {
+        Playback target = owner.playback;
         while (true) {
             Wire.Frame frame = wire.read();
             if (frame.type != Wire.JSON) {
-                Playback target = playback;
-                if (target != null && !target.add(frame)) throw new IOException("Sender is flooding");
-                continue;
+                if (!target.add(frame)) throw new IOException("Sender is flooding");
+            } else switch (frame.kind()) {
+                case "ping" -> {}
+                case "flush" -> service.onMain(() -> {
+                    if (!owner.closed) target.flush();
+                });
+                case "end" -> target.end();
+                default -> throw new IOException("Unexpected media message");
             }
+        }
+    }
+
+    private void serve() throws IOException, InterruptedException {
+        while (true) {
+            Wire.Frame frame = wire.read();
+            if (frame.type != Wire.JSON) throw new IOException("Media on control socket");
             switch (frame.kind()) {
                 case "ping" -> {}
                 case "start" -> {
-                    if (service.peers.find(fingerprint) == null) throw new IOException("No longer paired");
+                    if (playback != null || service.peers.find(fingerprint) == null) throw new IOException("No longer paired");
                     JSONObject spec = frame.json.optJSONObject("spec");
                     String refusal = spec == null || !Playback.supported(spec) ? "unsupported" : service.begin(this, spec);
-                    if (refusal == null) wire.send("ready");
+                    if (refusal == null) {
+                        wire.send("ready", "session", token);
+                        sender.schedule(() -> { if (media == null) close(); }, SILENCE_MS, TimeUnit.MILLISECONDS);
+                    }
                     else {
                         wire.send("stopped", "reason", refusal);
                         return;
@@ -126,8 +165,6 @@ final class Session implements Runnable {
                     service.finish(this, "stopped");
                     return;
                 }
-                case "end" -> { if (playback != null) playback.end(); }
-                case "flush" -> service.onMain(() -> { if (playback != null) playback.flush(); });
                 case "pause" -> service.main(() -> { if (playback != null) playback.pause(); });
                 case "resume" -> service.main(() -> { if (playback != null) playback.resume(); });
                 case "volume" -> {
@@ -159,6 +196,11 @@ final class Session implements Runnable {
     }
 
     void close() {
+        synchronized (this) {
+            if (closed) return;
+            closed = true;
+        }
+        if (media != null) media.close();
         greeting.cancel(false);
         sender.shutdown();
         try { socket.close(); } catch (IOException ignored) {}

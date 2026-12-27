@@ -35,13 +35,23 @@ public final class LinkTest {
         return new Link(sender, "Phone", () -> new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort()));
     }
 
-    private Wire accept(boolean paired) throws Exception {
+    private Wire accept(boolean paired) throws Exception { return accept(paired, ""); }
+
+    private Wire accept(boolean paired, String token) throws Exception {
         SSLSocket socket = (SSLSocket) server.accept();
         Wire wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
-        assertEquals("hello", wire.read().kind());
+        JSONObject hello = wire.read().json;
+        assertEquals("hello", hello.getString("t"));
+        assertEquals(Wire.TRANSPORT, hello.getInt("v"));
+        assertEquals(token, hello.optString("media"));
         assertEquals(sender.fingerprint, Identity.peer(socket));
-        wire.send("hello", "v", 1, "name", "TV", "paired", paired);
+        wire.send("hello", "v", Wire.TRANSPORT, "name", "TV", "paired", paired);
         return wire;
+    }
+
+    private Wire attach(Wire control) throws Exception {
+        control.send("ready", "session", "token");
+        return accept(true, "token");
     }
 
     private static final class Log implements Link.Events {
@@ -72,6 +82,7 @@ public final class LinkTest {
             assertArrayEquals(commit, Pairing.sha256(revealed));
             screen.add(Pairing.code(sender.fingerprint, tv.fingerprint, revealed, nonce));
             if (wire.read().kind().equals("confirm")) wire.send("paired");
+            wire.close();
         });
         int[] turn = {0};
         return link().pair(new Link.PairEvents() {
@@ -105,14 +116,13 @@ public final class LinkTest {
         background(() -> {
             Wire first = accept(true);
             assertEquals("start", first.read().kind());
-            first.send("ready");
+            Wire samples = attach(first);
             first.send("state", "position", 42);
-            assertEquals(1, first.read().pts);
+            assertEquals(1, samples.read().pts);
             first.close();
             Wire second = accept(true);
             assertEquals("start", second.read().kind());
-            second.send("ready");
-            Wire.Frame resumed = second.read();
+            Wire.Frame resumed = attach(second).read();
             assertTrue(resumed.key);
             assertEquals(3, resumed.pts);
             second.send("stopped", "reason", "user");
@@ -135,7 +145,7 @@ public final class LinkTest {
         background(() -> {
             Wire wire = accept(true);
             wire.read();
-            wire.send("ready");
+            attach(wire);
             Thread.sleep(3000);
             wire.close();
         });
@@ -154,7 +164,7 @@ public final class LinkTest {
         background(() -> {
             Wire wire = accept(true);
             wire.read();
-            wire.send("ready");
+            attach(wire);
             seen.add(wire.read().kind());
         });
         link.cast(tv.fingerprint, Wire.message("spec"), log);

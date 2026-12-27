@@ -41,7 +41,7 @@ import org.json.JSONObject;
 @UnstableApi
 public final class ReceiverService extends Service {
     static final String TYPE = "_elementcast._tcp";
-    private static final int MAX_SESSIONS = 12, MAX_PER_ADDRESS = 3, OPEN_MS = 5_000, LOST_MS = 12_000, QUIET_MS = 5_000;
+    private static final int MAX_SESSIONS = 12, MAX_PER_ADDRESS = 4, OPEN_MS = 5_000, LOST_MS = 12_000, QUIET_MS = 5_000;
     static volatile ReceiverService running;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -222,6 +222,11 @@ public final class ReceiverService extends Service {
         });
         if (!started[0]) casting.compareAndSet(session, null);
         return started[0] ? null : "closed";
+    }
+
+    Session bind(Session stream, String token) {
+        Session owner = casting.get();
+        return owner != null && owner.bind(stream, token) ? owner : null;
     }
 
     void control(String action, int seconds) {

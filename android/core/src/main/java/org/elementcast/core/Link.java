@@ -65,7 +65,9 @@ public final class Link {
         final String fingerprint, tv;
         final boolean paired;
 
-        Session(String expected) throws IOException {
+        Session(String expected) throws IOException { this(expected, null); }
+
+        Session(String expected, String token) throws IOException {
             Socket plain;
             try { plain = dialer.dial(); } catch (IOException e) { throw new Failure("unreachable"); }
             try {
@@ -76,10 +78,11 @@ public final class Link {
                 wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
                 fingerprint = Identity.peer(socket);
                 if (expected != null && !fingerprint.equals(expected)) throw new Failure("identity");
-                wire.send("hello", "v", Wire.VERSION, "name", name);
+                if (token == null) wire.send("hello", "v", Wire.TRANSPORT, "name", name);
+                else wire.send("hello", "v", Wire.TRANSPORT, "media", token);
                 Wire.Frame hello = wire.read();
                 if (!hello.kind().equals("hello")) throw new Failure(hello.kind().equals("stopped") ? hello.json.optString("reason") : "unreachable");
-                if (hello.json.optInt("v") != Wire.VERSION) throw new Failure("version");
+                if (hello.json.optInt("v") != Wire.TRANSPORT) throw new Failure("version");
                 tv = hello.json.optString("name", "TV");
                 paired = hello.json.optBoolean("paired");
             } catch (IOException e) {
@@ -137,13 +140,16 @@ public final class Link {
         boolean started = false;
         long deadline = 0;
         while (true) {
-            Session session = null;
+            Session session = null, stream = null;
             try {
                 session = new Session(fingerprint);
                 dialer.verified();
                 if (!session.paired) throw new Failure("unpaired");
                 session.wire.send("start", "spec", spec);
-                expect(session.wire, "ready");
+                String token = expect(session.wire, "ready").optString("session");
+                if (token.isEmpty()) throw new Failure("version");
+                stream = new Session(fingerprint, token);
+                if (!stream.paired) throw new Failure("unpaired");
                 synchronized (this) {
                     if (done) break;
                     wire = session.wire;
@@ -155,8 +161,9 @@ public final class Link {
                 if (started) events.restart(position); else events.ready();
                 started = true;
                 Wire current = session.wire;
-                Thread writer = new Thread(() -> write(current), "cast-writer");
-                writer.start();
+                Wire samples = stream.wire;
+                new Thread(() -> write(current, current, urgent), "cast-control").start();
+                new Thread(() -> write(current, samples, media), "cast-media").start();
                 while (true) {
                     Wire.Frame frame = current.read();
                     if (frame.type != Wire.JSON) throw new IOException("Unexpected media");
@@ -186,6 +193,7 @@ public final class Link {
                     notifyAll();
                 }
                 if (session != null) session.wire.close();
+                if (stream != null) stream.wire.close();
             }
             synchronized (this) {
                 if (done || System.nanoTime() / 1_000_000 > deadline) break;
@@ -201,26 +209,28 @@ public final class Link {
         events.stopped(stopping ? "stopped" : reason);
     }
 
-    private void write(Wire target) {
+    private void write(Wire control, Wire target, Deque<Wire.Frame> queue) {
         try {
             while (true) {
                 Wire.Frame next;
                 synchronized (this) {
                     long until = System.nanoTime() / 1_000_000 + PING_MS;
-                    while (wire == target && urgent.isEmpty() && media.isEmpty()) {
+                    while (wire == control && queue.isEmpty()) {
                         long left = until - System.nanoTime() / 1_000_000;
-                        if (left <= 0) urgent.add(Wire.Frame.json(Wire.message("ping")));
+                        if (left <= 0) queue.add(Wire.Frame.json(Wire.message("ping")));
                         else wait(left);
                     }
-                    if (wire != target) return;
-                    next = urgent.isEmpty() ? media.poll() : urgent.poll();
+                    if (wire != control) return;
+                    next = queue.remove();
                     if (next.data != null) backlog -= next.data.length;
                     notifyAll();
                 }
                 target.write(next);
-                if (next.kind().equals("stop")) target.close();
+                if (next.kind().equals("stop")) break;
             }
         } catch (IOException | InterruptedException e) {
+            control.close();
+        } finally {
             target.close();
         }
     }
@@ -268,7 +278,8 @@ public final class Link {
         clear();
         skipping = true;
         position = pts;
-        send("flush");
+        media.add(Wire.Frame.json(Wire.message("flush")));
+        notifyAll();
     }
 
     public synchronized void end() {
