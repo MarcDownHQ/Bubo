@@ -2,6 +2,8 @@ package org.elementcast.tv;
 
 import android.content.Context;
 import android.media.AudioManager;
+import android.media.MediaCodecInfo;
+import android.media.MediaCodecList;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -26,6 +28,7 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.extractor.Extractor;
 import org.elementcast.core.Wire;
 import org.json.JSONObject;
+import java.util.TreeSet;
 
 /** Plays one cast. Everything except add() and end() runs on the main thread. */
 @UnstableApi
@@ -89,6 +92,24 @@ final class Playback {
         player.play();
         main.postDelayed(this::tick, TICK_MS);
     }
+
+    private static final class Decoders {
+        static final JSONObject capabilities = scan();
+
+        private static JSONObject scan() {
+            TreeSet<String> video = new TreeSet<>(), audio = new TreeSet<>();
+            for (MediaCodecInfo codec : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                if (codec.isEncoder()) continue;
+                for (String type : codec.getSupportedTypes()) {
+                    if (type.startsWith("video/")) video.add(type);
+                    if (type.startsWith("audio/")) audio.add(type);
+                }
+            }
+            return Wire.message("capabilities", "video", new org.json.JSONArray(video), "audio", new org.json.JSONArray(audio));
+        }
+    }
+
+    static JSONObject capabilities() { return Decoders.capabilities; }
 
     static boolean supported(JSONObject spec) {
         JSONObject video = spec.optJSONObject("video"), audio = spec.optJSONObject("audio");

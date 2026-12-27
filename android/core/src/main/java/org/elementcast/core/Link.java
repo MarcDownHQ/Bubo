@@ -64,6 +64,7 @@ public final class Link {
         final Wire wire;
         final String fingerprint, tv;
         final boolean paired;
+        final JSONObject capabilities;
 
         Session(String expected) throws IOException { this(expected, null); }
 
@@ -85,6 +86,7 @@ public final class Link {
                 if (hello.json.optInt("v") != Wire.TRANSPORT) throw new Failure("version");
                 tv = hello.json.optString("name", "TV");
                 paired = hello.json.optBoolean("paired");
+                capabilities = hello.json.optJSONObject("capabilities");
             } catch (IOException e) {
                 plain.close();
                 throw e;
@@ -127,6 +129,17 @@ public final class Link {
         try { return Base64.getDecoder().decode(json.optString(field)); } catch (IllegalArgumentException e) { throw new Failure("error"); }
     }
 
+    static boolean supports(JSONObject capabilities, JSONObject spec, String kind) {
+        if (capabilities == null || !spec.has(kind)) return true;
+        org.json.JSONArray codecs = capabilities.optJSONArray(kind);
+        if (codecs == null) return true;
+        JSONObject track = spec.optJSONObject(kind);
+        if (track == null) return false;
+        String mime = track.optString("mime");
+        for (int i = 0; i < codecs.length(); i++) if (mime.equalsIgnoreCase(codecs.optString(i))) return true;
+        return false;
+    }
+
     public void cast(String fingerprint, JSONObject spec, Events events) {
         this.spec = spec;
         this.events = events;
@@ -145,6 +158,8 @@ public final class Link {
                 session = new Session(fingerprint);
                 dialer.verified();
                 if (!session.paired) throw new Failure("unpaired");
+                if (!supports(session.capabilities, spec, "video") || !supports(session.capabilities, spec, "audio"))
+                    throw new Failure("unsupported");
                 session.wire.send("start", "spec", spec);
                 String token = expect(session.wire, "ready").optString("session");
                 if (token.isEmpty()) throw new Failure("version");

@@ -64,7 +64,8 @@ final class Session implements Runnable {
             String sent = hello.optString("name").replaceAll("\\p{C}", "").trim();
             name = sent.isEmpty() ? "?" : sent.substring(0, Math.min(MAX_NAME, sent.length()));
             Peers.Peer known = service.peers.find(fingerprint);
-            wire.send("hello", "v", Wire.TRANSPORT, "name", service.name(), "paired", known != null);
+            wire.send("hello", "v", Wire.TRANSPORT, "name", service.name(), "paired", known != null,
+                "capabilities", known == null ? null : Playback.capabilities());
             if (hello.optInt("v") != Wire.TRANSPORT) return;
             if (known == null) pair();
             else {

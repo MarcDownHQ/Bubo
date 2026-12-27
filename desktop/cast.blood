@@ -84,13 +84,25 @@ fn stream(control: Socket, q: Queue) needs { Host } fails { Error } {
     }
 }
 
+fn supports(greeting: str, kind: str, mime: str) -> bool {
+    let caps = std.json.Cursor.new(greeting).field("capabilities") ?? return true
+    let list = caps.field(kind) ?? return true
+    let codecs: Vec<str> = list.decode() ?? return false
+    codecs.contains(mime)
+}
+
 fn session(tv: Tv, name: str, spec: str, mut started: bool, mut last: u64) needs { Host } fails { Error } {
     let pin = std.enc.hex_decode_vec(tv.fingerprint) ?? fail .Identity
     if pin.len() != 32 { fail .Identity }
     let peer = Vec.filled<u8>(32, 0)
     let control = dial(tv.address, pin, mut peer)?
     defer Native.close(control)
-    if !flag(hello(control, name)?, "paired") { fail .Unpaired }
+    let greeting = hello(control, name)?
+    if !flag(greeting, "paired") { fail .Unpaired }
+    if !supports(greeting, "video", "video/avc") || (spec.contains("audio/opus") && !supports(greeting, "audio", "audio/opus")) {
+        emit("{\"t\":\"stopped\",\"reason\":\"unsupported\"}")?
+        return
+    }
     send(control, spec)?
     let response = read(control)?
     if field(response, "t") == "stopped" { emit(response)?; return }
