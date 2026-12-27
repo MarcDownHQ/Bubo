@@ -16,7 +16,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId 'org.elementcast.tv'
+        applicationId 'dev.marcdown.bubo.tv'
         minSdk 29
         targetSdk 36
         versionCode 2

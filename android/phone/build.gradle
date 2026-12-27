@@ -16,7 +16,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId 'org.elementcast.phone'
+        applicationId 'dev.marcdown.bubo.phone'
         minSdk 29
         targetSdk 36
         versionCode 2
