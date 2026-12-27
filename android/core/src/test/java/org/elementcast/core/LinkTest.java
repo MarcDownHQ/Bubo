@@ -157,6 +157,32 @@ public final class LinkTest {
         log.next("stopped stopped");
     }
 
+    @Test public void seekCrossesBothSocketsAndIgnoresOldState() throws Exception {
+        Log log = new Log();
+        Link link = link();
+        link.cast(tv.fingerprint, Wire.message("spec"), log);
+        try (Wire control = accept(true)) {
+            assertEquals("start", control.read().kind());
+            try (Wire media = attach(control)) {
+                log.next("ready");
+                link.seek(5000);
+                link.sample(Wire.VIDEO, true, 5000, new byte[]{1});
+                Wire.Frame flush = control.read();
+                assertEquals("flush", flush.kind());
+                assertEquals(1, flush.json.getLong("generation"));
+                assertEquals(1, media.read().json.getLong("generation"));
+                assertEquals(5000, media.read().pts);
+                control.send("state", "generation", 0, "position", 0);
+                control.send("state", "generation", 1, "position", 5100);
+                log.next("state");
+                assertEquals(5100, link.position());
+                link.stop();
+                assertEquals("stop", control.read().kind());
+            }
+        }
+        log.next("stopped stopped");
+    }
+
     @Test public void stopReachesTheTv() throws Exception {
         Log log = new Log();
         Link link = link();
