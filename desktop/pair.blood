@@ -1,0 +1,81 @@
+namespace bridge
+
+fn code(sender: [u8], tv: [u8], own: [u8], theirs: [u8]) -> str {
+    let hash = std.crypto.Sha256.new()
+    hash.update("element-cast pairing 1")
+    hash.update(sender)
+    hash.update(tv)
+    hash.update(own)
+    hash.update(theirs)
+    let digest = hash.finish()
+    let digits = std.bytes.load_u32_be(digest, 0) % 1000000 + 1000000
+    let text = "$digits"
+    text[1..7].clone()
+}
+
+fn wait_code(conn: Socket, expected: str) needs { Host } fails { Error } {
+    let tries = 0u64
+    let start = std.perf.now_ns()
+    emit("{\"t\":\"code\",\"again\":false}")?
+    while std.perf.now_ns() - start < 100000000000 {
+        let ready = Native.poll(.Some(conn), 250)
+        if ready < 0 || ready >= 2 { fail .Lost }
+        if ready == 0 { continue }
+        let msg = receive()?
+        let kind = field(msg, "t")
+        if kind == "cancel" { fail .Cancelled }
+        if kind == "list" { emit(list()?)? }
+        if kind != "code" { continue }
+        if field(msg, "code") == expected { return }
+        tries += 1
+        if tries == 3 { fail .Code }
+        emit("{\"t\":\"code\",\"again\":true}")?
+    }
+    fail .Timeout
+}
+
+fn wait_reply(conn: Socket) -> str needs { Host } fails { Error } {
+    let start = std.perf.now_ns()
+    while std.perf.now_ns() - start < 100000000000 {
+        let ready = Native.poll(.Some(conn), 250)
+        if ready < 0 { fail .Lost }
+        if ready >= 2 { return read(conn)? }
+        if ready == 1 && field(receive()?, "t") == "cancel" { fail .Cancelled }
+    }
+    fail .Timeout
+}
+
+fn pair(msg: str, sender: [u8], name: str) needs { Host } fails { Error } {
+    let addr = field(msg, "address")
+    if addr == "" { addr = address(discover(), field(msg, "id")) }
+    if addr == "" { fail .Address }
+    let fp = Vec.filled<u8>(32, 0)
+    let conn = dial(addr, [], mut fp)?
+    defer Native.close(conn)
+    let greeting = hello(conn, name)?
+    let tv = field(greeting, "name")
+    let own = std.sys.Random.bytes(32) ?? fail .Protocol
+    let commitment = std.enc.base64_str(std.crypto.sha256(own), .Standard)
+    send(conn, "{\"t\":\"pair\",\"commit\":\"$commitment\"}")?
+    let challenge = read(conn)?
+    if field(challenge, "t") == "stopped" {
+        emit("{\"t\":\"failed\",\"reason\":${std.json.encode(field(challenge, "reason"))}}")?
+        return
+    }
+    if field(challenge, "t") != "nonce" { fail .Protocol }
+    let theirs = std.enc.base64_decode_vec(field(challenge, "nonce"), .Standard) ?? fail .Protocol
+    if theirs.len() != 32 { fail .Protocol }
+    let reveal = std.enc.base64_str(own, .Standard)
+    send(conn, "{\"t\":\"reveal\",\"nonce\":\"$reveal\"}")?
+    wait_code(conn, code(sender, fp, own, theirs))?
+    send(conn, "{\"t\":\"confirm\"}")?
+    emit("{\"t\":\"confirm\"}")?
+    let response = wait_reply(conn)?
+    if field(response, "t") != "paired" {
+        emit("{\"t\":\"failed\",\"reason\":${std.json.encode(field(response, "reason"))}}")?
+        return
+    }
+    let hex = std.enc.hex_str(fp)
+    save(Tv { fingerprint: hex.clone(), name: tv.clone(), address: addr })?
+    emit("{\"t\":\"paired\",\"id\":\"${hex[0..16]}\",\"name\":${std.json.encode(tv)}}")?
+}

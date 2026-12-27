@@ -1,0 +1,94 @@
+namespace bridge
+
+@derive(std.Json)
+struct Tv { fingerprint: str, name: str, address: str }
+
+@derive(std.Json)
+struct Sighting { id: str, name: str, address: str }
+
+@derive(std.Json)
+struct Entry { id: str, name: str, paired: bool, online: bool }
+
+fn lock() -> i32 needs { Native } fails { Error } {
+    let fd = Native.lock()
+    if fd < 0 { fail .Storage }
+    fd
+}
+
+fn saved() -> Map<str, Tv> needs { std.sys.Fs } fails { Error } {
+    if !(std.sys.Fs.exists("tvs.json") ?? fail .Storage) { return Map.new<str, Tv>() }
+    let bytes = std.sys.Fs.read("tvs.json") ?? fail .Storage
+    std.json.decode_bytes(bytes) ?? fail .Storage
+}
+
+fn save(tv: Tv) needs { Native, std.sys.Fs } fails { Error } {
+    let fd = lock()?
+    defer Native.unlock(fd)
+    let all = saved()?
+    all.insert(tv.fingerprint.clone(), tv.clone())
+    std.sys.Fs.write_atomic("tvs.json", std.json.encode(all)) ?? fail .Storage
+}
+
+fn forget(id: str) needs { Native, std.sys.Fs } fails { Error } {
+    if id.len() != 16 { return }
+    let fd = lock()?
+    defer Native.unlock(fd)
+    let all = saved()?
+    let key = ""
+    for fp in all.keys_view() {
+        if fp.starts_with(id) { key = fp.clone() }
+    }
+    if key != "" {
+        let _ = all.remove(key)
+        std.sys.Fs.write_atomic("tvs.json", std.json.encode(all)) ?? fail .Storage
+    }
+}
+
+fn discover() -> Vec<Sighting> needs { Native } {
+    let buf = std.bytes.Bytes.new()
+    buf.resize(131072, 0)
+    let n = Native.discover(mut buf.slice_mut(0, 131072))
+    std.json.decode_bytes(buf.view_range(0,n)) ?? Vec.new<Sighting>()
+}
+
+fn address(seen: Vec<Sighting>, id: str) -> str {
+    for s in seen {
+        if s.id == id { return s.address.clone() }
+    }
+    ""
+}
+
+fn find(id: str) -> Tv needs { Native, std.sys.Fs } fails { Error } {
+    if id.len() != 16 { fail .Unpaired }
+    let all = saved()?
+    for fp in all.keys_view() {
+        if fp.len() == 64 && fp.starts_with(id) {
+            let tv = all.get(fp) ?? fail .Unpaired
+            if tv.fingerprint != fp { fail .Identity }
+            let addr = address(discover(), id)
+            if addr != "" { tv.address = addr }
+            return tv
+        }
+    }
+    fail .Unpaired
+}
+
+fn list() -> str needs { Native, std.sys.Fs } fails { Error } {
+    let all = saved()?
+    let seen = discover()
+    let entries = Vec.new<Entry>()
+    let paired = Set.new<str>()
+    for fp in all.keys_view() {
+        if fp.len() != 64 || !std.enc.is_lower_hex(fp) { continue }
+        let tv = all.get(fp) ?? fail .Storage
+        let id = fp[0..16].clone()
+        let _ = paired.insert(id.clone())
+        entries.push(Entry { id: id.clone(), name: tv.name.clone(), paired: true, online: address(seen, id) != "" })
+    }
+    for s in seen {
+        if !paired.contains(s.id) {
+            entries.push(Entry { id: s.id.clone(), name: s.name.clone(), paired: false, online: true })
+        }
+    }
+    "{\"t\":\"tvs\",\"tvs\":${std.json.encode(entries)}}"
+}
