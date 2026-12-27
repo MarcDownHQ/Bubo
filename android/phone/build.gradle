@@ -9,7 +9,7 @@ kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget
 android {
     buildFeatures { compose true }
     testOptions { unitTests.includeAndroidResources = true }
-    namespace 'org.elementcast.phone'
+    namespace 'dev.marcdown.bubo.phone'
     compileSdk 36
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
