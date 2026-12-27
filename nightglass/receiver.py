@@ -428,7 +428,7 @@ def receive():
             if addresses:
                 mdns = Zeroconf(interfaces=addresses)
                 stack.callback(mdns.close)
-                service = "_elementcast._tcp.local."
+                service = "_bubo._tcp.local."
                 info = ServiceInfo(
                     service,
                     "Nightglass." + service,

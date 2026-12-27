@@ -1,6 +1,6 @@
 import type { Reply, Request } from './messages'
 
-const HOST = 'org.elementcast.bridge', PHONE = 'ws://127.0.0.1:46981/'
+const HOST = 'dev.marcdown.bubo.bridge', PHONE = 'ws://127.0.0.1:46981/'
 const VERSION = 1
 
 export type Channel = { send: (body: Request) => void; close: () => void }

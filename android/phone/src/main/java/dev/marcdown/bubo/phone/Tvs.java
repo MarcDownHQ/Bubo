@@ -29,7 +29,6 @@ final class Tvs {
     record Tv(String id, String name, boolean paired, boolean online) {}
     private record Seen(String id, String name, InetSocketAddress address) {}
 
-    private static final String TYPE = "_elementcast._tcp";
     private static final int CONNECT_MS = 4_000;
     private static Tvs shared;
 
@@ -58,7 +57,7 @@ final class Tvs {
         watchers.add(watcher);
         if (listener == null) {
             listener = new Listener();
-            discovery.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, listener);
+            discovery.discoverServices(Wire.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener);
         }
         watcher.run();
     }

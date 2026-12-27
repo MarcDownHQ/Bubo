@@ -53,7 +53,7 @@ async function close() {
 }
 async function test() {
   fs.mkdirSync(join(config,'chromium'), {recursive:true})
-  const manifest = join(config,'chromium/NativeMessagingHosts/org.elementcast.bridge.json')
+  const manifest = join(config,'chromium/NativeMessagingHosts/dev.marcdown.bubo.bridge.json')
   execFileSync(binary, ['install'], {env})
   assert.deepEqual(JSON.parse(fs.readFileSync(manifest)).allowed_origins,[origin])
   execFileSync(binary, ['uninstall'], {env})

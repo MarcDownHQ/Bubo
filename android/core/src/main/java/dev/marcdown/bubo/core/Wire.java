@@ -13,6 +13,7 @@ import org.json.JSONObject;
 
 public final class Wire implements Closeable {
     public static final int VERSION = 1, TRANSPORT = 2, PORT = 46980;
+    public static final String SERVICE_TYPE = "_bubo._tcp";
     public static final int JSON = 0, VIDEO = 1, AUDIO = 2;
     static final int MAX_JSON = 256 << 10, MAX_SAMPLE = 8 << 20, SAMPLE_HEADER = 9;
     private static final int MAX_BRACKETS = 64;

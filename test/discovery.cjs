@@ -8,7 +8,7 @@ const {join, resolve} = require('node:path')
 
 const group = '224.0.0.251', ip = '192.168.3.2'
 const name = 'Télé . "Salon"', id = 'abcdef0123456789'
-const service = Buffer.from('\x0c_elementcast\x04_tcp\x05local\0')
+const service = Buffer.from('\x05_bubo\x04_tcp\x05local\0')
 const question = Buffer.concat([Buffer.alloc(4), Buffer.from([0,1]), Buffer.alloc(6), service, Buffer.from([0,12,0,1])])
 
 function announcement(ttl, label = name, key = id) {

@@ -40,7 +40,6 @@ import org.json.JSONObject;
 /** Listens for senders, and owns the single cast or pairing in progress. */
 @UnstableApi
 public final class ReceiverService extends Service {
-    static final String TYPE = "_elementcast._tcp";
     private static final int MAX_SESSIONS = 12, MAX_PER_ADDRESS = 4, OPEN_MS = 5_000, LOST_MS = 12_000, QUIET_MS = 5_000;
     static volatile ReceiverService running;
 
@@ -129,7 +128,7 @@ public final class ReceiverService extends Service {
     private void advertise() {
         NsdServiceInfo info = new NsdServiceInfo();
         info.setServiceName(name());
-        info.setServiceType(TYPE);
+        info.setServiceType(Wire.SERVICE_TYPE);
         info.setPort(server.getLocalPort());
         info.setAttribute("id", identity.fingerprint.substring(0, 16));
         getSystemService(NsdManager.class).registerService(info, NsdManager.PROTOCOL_DNS_SD, registration);

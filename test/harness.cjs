@@ -39,7 +39,7 @@ function prepare(profile) {
   for (const folder of [profile, join(work, 'config/BraveSoftware/Brave-Browser')]) {
     const hosts = join(folder, 'NativeMessagingHosts')
     fs.mkdirSync(hosts, {recursive:true})
-    fs.writeFileSync(join(hosts, 'org.elementcast.bridge.json'), JSON.stringify({name:'org.elementcast.bridge', description:'test',
+    fs.writeFileSync(join(hosts, 'dev.marcdown.bubo.bridge.json'), JSON.stringify({name:'dev.marcdown.bubo.bridge', description:'test',
       path:wrapper, type:'stdio', allowed_origins:[`chrome-extension://${id}/`]}))
   }
   return {extension, id}
