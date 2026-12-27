@@ -1,0 +1,88 @@
+namespace probe
+
+@repr(transparent)
+@derive(Copy)
+struct Connection { priv raw: u64 }
+
+linear struct Session { conn: Connection }
+
+extern service Tls {
+    fn connect(fd: i32, pin: [u8]) -> Option<Connection> = "probe_connect";
+    fn read(conn: Connection, mut out: [u8]) -> u64 = "probe_read";
+    fn write(conn: Connection, data: [u8]) -> i32 = "probe_write";
+    fn close(conn: Connection) = "probe_close";
+}
+
+@derive(Copy, Show)
+enum Error { Usage, Handshake, Write, Read, Frame }
+
+fn read_exact(conn: Connection, n: u64) -> std.bytes.Bytes needs { Tls } fails { Error } {
+    let buf = std.bytes.Bytes.new()
+    buf.resize(n, 0)
+    let offset = 0u64
+    while offset < n {
+        let got = Tls.read(conn, mut buf.slice_mut(offset, n))
+        if got == 0 { fail .Read }
+        offset += got
+    }
+    buf
+}
+
+fn exchange(port: u16, pin: [u8]) needs { std.sys.Net, Tls, std.sys.Stdio } fails { Error, std.sys.IoError } {
+    let fd = std.sys.Net.connect(std.sys.SocketAddr.localhost(port), .Some(std.os.Timespec { sec: 3, nsec: 0 }))?
+    defer std.sys.Net.close_quiet(move fd)
+    let .Some(conn) = Tls.connect(fd.borrow().raw_fd(), pin) else { fail .Handshake }
+    let session = Session { conn }
+    defer close(move session)
+    greet(session.conn)?
+}
+
+fn close(move session: Session) needs { Tls } {
+    let Session { conn } = move session
+    Tls.close(conn)
+}
+
+fn greet(conn: Connection) needs { Tls, std.sys.Stdio } fails { Error, std.sys.IoError } {
+    let hello = "{\"t\":\"hello\",\"v\":1,\"name\":\"Blood\"}"
+    let packet = std.bytes.Bytes.new()
+    packet.push_u32_be((hello.len() + 1).to_u32())
+    packet.push_byte(0)
+    packet.push_str(hello)
+    if Tls.write(conn, packet) != 1 { fail .Write }
+    let head = read_exact(conn, 5)?
+    let reply = read_exact(conn, payload_size(head)?)?
+    let msg = std.bytes.Bytes.new()
+    msg.push_u32_le(reply.len().to_u32())
+    msg.push_bytes(reply)
+    std.sys.Stdio.write_out(msg)?
+}
+
+fn payload_size(header: [u8]) -> u64 fails { Error } {
+    if header.len() != 5 || header[4] != 0 { fail .Frame }
+    let len = std.bytes.load_u32_be(header, 0).to_u64()
+    if len < 2 || len > 262145 { fail .Frame }
+    len - 1
+}
+
+@derive(std.Json)
+struct Request { port: u64, pin: str }
+
+fn input(n: u64) -> std.bytes.Bytes needs { std.sys.Stdio } fails { Error, std.sys.IoError } {
+    let buf = std.bytes.Bytes.new()
+    while buf.len() < n {
+        let remaining = n - buf.len()
+        if std.sys.Stdio.read_in_max(mut buf, remaining)? == 0 { fail .Read }
+    }
+    buf
+}
+
+pub fn main() needs { std.sys.Net, std.sys.Stdio } fails { Error, std.Malformed, std.json.Bad, std.sys.IoError } {
+    let header = input(4)?
+    let len = std.bytes.load_u32_le(header, 0).to_u64()
+    if len == 0 || len > 1024 { fail .Usage }
+    let body = input(len)?
+    let req: Request = std.json.decode_bytes(body)?
+    let pin = std.enc.hex_decode_vec(req.pin)?
+    if req.port == 0 || req.port > 65535 || pin.len() != 32 { fail .Usage }
+    provide { Tls } { exchange(req.port.to_u16(), pin)? }
+}

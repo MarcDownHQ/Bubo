@@ -1,0 +1,8 @@
+Package {
+    name: "probe"
+    entry: "probe.main"
+    ffi: Ffi {
+        symbols: ["probe_connect", "probe_read", "probe_write", "probe_close"]
+        common: Link { c_sources: ["tls.c"], libs: ["ssl", "crypto"] }
+    }
+}
