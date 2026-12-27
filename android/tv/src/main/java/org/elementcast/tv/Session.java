@@ -29,7 +29,7 @@ final class Session implements Runnable {
     private final ScheduledFuture<?> greeting = sender.schedule(this::close, GREETING_MS, TimeUnit.MILLISECONDS);
     private Wire wire;
     private volatile Playback playback;
-    private final String token = Base64.getEncoder().encodeToString(Pairing.nonce());
+    private volatile MediaBinding binding;
     private volatile Session media;
     private volatile boolean closed;
     String fingerprint, name;
@@ -120,8 +120,7 @@ final class Session implements Runnable {
     }
 
     synchronized boolean bind(Session stream, String requested) {
-        if (closed || media != null || playback == null || !token.equals(requested)
-            || !fingerprint.equals(stream.fingerprint)) return false;
+        if (closed || binding == null || !binding.claim(stream.fingerprint, requested)) return false;
         media = stream;
         return true;
     }
@@ -160,7 +159,8 @@ final class Session implements Runnable {
                     JSONObject spec = frame.json.optJSONObject("spec");
                     String refusal = spec == null || !Playback.supported(spec) ? "unsupported" : service.begin(this, spec);
                     if (refusal == null) {
-                        wire.send("ready", "session", token);
+                        binding = new MediaBinding(fingerprint);
+                        wire.send("ready", "session", binding.getToken());
                         sender.schedule(() -> { if (media == null) close(); }, SILENCE_MS, TimeUnit.MILLISECONDS);
                     }
                     else {
