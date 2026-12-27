@@ -28,7 +28,7 @@ import org.json.JSONObject;
 
 /** The picture of the app the user chose, and the sound of that app's UID only. */
 final class AppSource implements Source {
-    private static final String TAG = "ElementCast";
+    private static final String TAG = "Bubo";
     private static final int WIDTH = 1920, HEIGHT = 1080, RATE = 48000, MOST_BITS = 8_000_000, LEAST_BITS = 1_500_000;
     private static final int BETTER_AFTER_MS = 15_000;
     private static final long DRIFT_US = 100_000;

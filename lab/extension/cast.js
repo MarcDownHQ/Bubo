@@ -104,7 +104,7 @@ function start(video) {
   show('Casting to Test TV', ['Stop', () => finish('Casting stopped.')])
 }
 
-document.addEventListener('element-cast', event => {
+document.addEventListener('bubo-cast', event => {
   if (cast) return
   const video = event.target instanceof HTMLVideoElement ? event.target : playing()
   if (!video) return show('Start the video, then press Cast.', ['Close', hide])

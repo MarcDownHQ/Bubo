@@ -14,7 +14,7 @@ const adts = data => {
 }
 
 async function run(seconds) {
-  const work = fs.mkdtempSync(join(tmpdir(), 'element-cast-'))
+  const work = fs.mkdtempSync(join(tmpdir(), 'bubo-'))
   const tv = new FakeTV(work)
   try {
     console.log('add this TV on the phone: 10.0.2.2:' + await tv.listen())

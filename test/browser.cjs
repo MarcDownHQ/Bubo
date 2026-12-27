@@ -84,7 +84,7 @@ async function test() {
         cover.style.cssText = 'inset:0;width:100vw;height:100vh;border:0;pointer-events:none;background:white'
         document.body.append(cover)
         new MutationObserver(() => {
-          const host = document.querySelector('element-cast-panel')
+          const host = document.querySelector('bubo-panel')
           if (!host) return
           if (trick === 'transparent') return host.style.setProperty('opacity', '.01', 'important')
           cover.hidePopover()

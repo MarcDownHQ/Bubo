@@ -6,7 +6,7 @@ const {tmpdir} = require('node:os')
 const {join} = require('node:path')
 
 const helper = join(__dirname, '../dist/bubo-bridge')
-const work = fs.mkdtempSync(join(tmpdir(), 'element-cast-'))
+const work = fs.mkdtempSync(join(tmpdir(), 'bubo-'))
 const requests = []
 
 async function site() {
@@ -52,17 +52,17 @@ async function report(page) {
   session.on('Runtime.executionContextCreated', ({context}) => worlds.push(context))
   await session.send('Runtime.enable')
   const world = worlds.find(({name}) => name === 'Bubo')
-  const {result} = await session.send('Runtime.evaluate', {expression:'globalThis.elementCastState', contextId:world.id})
+  const {result} = await session.send('Runtime.evaluate', {expression:'globalThis.buboCastState', contextId:world.id})
   await session.detach()
   return JSON.parse(result.value ?? '{}')
 }
 const panel = page => page.evaluate(() => {
-  const node = document.querySelector('element-cast-panel')
+  const node = document.querySelector('bubo-panel')
   const {x, y, width, height} = node.getBoundingClientRect()
   return {x:x + width / 2, right:x + width - 50, y, height}
 })
 const tap = async (page, where, top) => {
-  await page.waitForSelector('element-cast-panel')
+  await page.waitForSelector('bubo-panel')
   await page.waitForTimeout(700)
   const box = await panel(page)
   await page.mouse.click(box[where], box.y + top)

@@ -86,7 +86,7 @@ final class Bridge extends WebSocketServer {
         try {
             client.hear(Wire.parse(text));
         } catch (IOException | JSONException | IllegalArgumentException | GeneralSecurityException e) {
-            Log.w("ElementCast", "Browser message refused", e);
+            Log.w("Bubo", "Browser message refused", e);
             socket.close(CloseFrame.PROTOCOL_ERROR);
         }
     }
@@ -94,7 +94,7 @@ final class Bridge extends WebSocketServer {
     @Override public void onMessage(WebSocket socket, ByteBuffer bytes) { socket.close(CloseFrame.REFUSE); }
 
     @Override public void onError(WebSocket socket, Exception e) {
-        Log.w("ElementCast", "Bridge", e);
+        Log.w("Bubo", "Bridge", e);
         if (socket == null) service.bridgeFailed();
     }
 

@@ -48,7 +48,7 @@ public final class ReceiverService extends Service {
     private final AtomicReference<Session> casting = new AtomicReference<>(), pairing = new AtomicReference<>();
     private final Object screenLock = new Object();
     private final NsdManager.RegistrationListener registration = new NsdManager.RegistrationListener() {
-        @Override public void onRegistrationFailed(NsdServiceInfo info, int error) { Log.w("ElementCast", "Discovery failed " + error); }
+        @Override public void onRegistrationFailed(NsdServiceInfo info, int error) { Log.w("Bubo", "Discovery failed " + error); }
         @Override public void onUnregistrationFailed(NsdServiceInfo info, int error) {}
         @Override public void onServiceRegistered(NsdServiceInfo info) {}
         @Override public void onServiceUnregistered(NsdServiceInfo info) {}
@@ -121,7 +121,7 @@ public final class ReceiverService extends Service {
                 }, "sender").start();
             }
         } catch (GeneralSecurityException | IOException e) {
-            Log.w("ElementCast", "Not listening", e);
+            Log.w("Bubo", "Not listening", e);
         }
     }
 

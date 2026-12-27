@@ -64,8 +64,8 @@ public final class CastService extends Service {
         notifications.createNotificationChannel(new NotificationChannel("active", getString(R.string.channel_active), NotificationManager.IMPORTANCE_LOW));
         notifications.createNotificationChannel(new NotificationChannel("ready", getString(R.string.channel_ready), NotificationManager.IMPORTANCE_MIN));
         notifications.createNotificationChannel(new NotificationChannel("ask", getString(R.string.channel_ask), NotificationManager.IMPORTANCE_HIGH));
-        awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "elementcast:cast");
-        wifi = getSystemService(WifiManager.class).createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "elementcast:cast");
+        awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bubo:cast");
+        wifi = getSystemService(WifiManager.class).createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "bubo:cast");
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int id) {

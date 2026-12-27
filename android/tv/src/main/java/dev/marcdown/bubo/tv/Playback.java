@@ -40,7 +40,7 @@ final class Playback {
         void finished(String reason);
     }
 
-    private static final String TAG = "ElementCast";
+    private static final String TAG = "Bubo";
     private static final int TICK_MS = 100;
 
     private final Handler main = new Handler(Looper.getMainLooper());

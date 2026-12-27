@@ -8,7 +8,7 @@ const {join} = require('node:path')
 const assert = require('node:assert/strict')
 
 const [host, port] = process.argv[2].split(':')
-const work = mkdtempSync(join(tmpdir(), 'element-cast-'))
+const work = mkdtempSync(join(tmpdir(), 'bubo-'))
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 const frame = (type, body) => {
   const head = Buffer.alloc(5)

@@ -73,7 +73,7 @@ final class Session implements Runnable {
                 serve();
             }
         } catch (IOException | RuntimeException e) {
-            Log.i("ElementCast", "Session closed: " + e);
+            Log.i("Bubo", "Session closed: " + e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {

@@ -1,9 +1,9 @@
 import type { Tv } from './messages'
 
 declare global {
-  var elementCast: ((video?: HTMLVideoElement, other?: (choice: string) => void, tv?: Tv) => boolean) | undefined
-  var elementCastSize: (() => number) | undefined
-  var elementCastState: string | undefined
+  var buboCast: ((video?: HTMLVideoElement, other?: (choice: string) => void, tv?: Tv) => boolean) | undefined
+  var buboCastSize: (() => number) | undefined
+  var buboCastState: string | undefined
 }
 
 declare global {
@@ -21,7 +21,7 @@ declare global {
   interface IntersectionObserverEntry {
     isVisible: boolean
   }
-  var elementCastBest: () => HTMLVideoElement | undefined | null
-  var elementCastScale: () => number
-  var elementCastButton: boolean | undefined
+  var buboCastBest: () => HTMLVideoElement | undefined | null
+  var buboCastScale: () => number
+  var buboCastButton: boolean | undefined
 }

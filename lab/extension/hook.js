@@ -1,7 +1,7 @@
 (() => {
   const ask = target => {
-    target.dispatchEvent(new CustomEvent('element-cast', {bubbles:true, composed:true}))
-    return Promise.reject(new DOMException('Handled by Element Cast', 'AbortError'))
+    target.dispatchEvent(new CustomEvent('bubo-cast', {bubbles:true, composed:true}))
+    return Promise.reject(new DOMException('Handled by Bubo', 'AbortError'))
   }
 
   if (window.PresentationRequest) {
