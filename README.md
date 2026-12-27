@@ -14,7 +14,7 @@ We've [tested Bubo](docs/TESTED.md) on Linux and Android emulators. We haven't t
 
 Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.25, a C compiler, OpenSSL 3 or later, json-c, Node.js 26, pnpm 10.33.0 and `zip`. Install development headers for OpenSSL and json-c. The build runs the tests and writes the apps, Linux helper, extension archive and checksums to `dist/`.
 
-**Upgrading to v2?** Update the TV and all senders together. They now use separate connections for media and controls. If you have an earlier Android build under an Element Cast ID, [pair your devices again](#switching-android-apps).
+**Upgrading to v2?** Update the TV and all senders together. They now use `_bubo._tcp` for discovery and separate connections for media and controls. On desktop, rerun `./dist/bubo-bridge install` and reload the extension so both use `dev.marcdown.bubo.bridge`. If you have an earlier Android build under an Element Cast ID, [pair your devices again](#switching-android-apps).
 
 Install `dist/bubo-tv.apk` on Android TV 10 or later. Open Bubo TV. Connect your phone or computer to the same network. If you use a VPN, allow local traffic. If discovery fails, choose “Add by address” and enter the address shown in Bubo TV.
 
@@ -56,7 +56,7 @@ To use a site's Cast button, turn on "Show Cast on videos" under Settings > Webs
 
 Android installs `dev.marcdown.bubo.phone` and `dev.marcdown.bubo.tv` as separate apps from `org.elementcast.phone` and `org.elementcast.tv`. Settings and pairings stay with the old apps.
 
-Stop the old apps before opening the new ones. Pair your senders with the new TV app and reconnect Brave to the new phone app if you use browser casting. On desktop, reload the extension in place and rerun `./dist/bubo-bridge install`.
+Stop the old apps before opening the new ones. Pair your senders with the new TV app and reconnect Brave to the new phone app if you use browser casting.
 
 For future updates, keep the same app ID and signing key. The build uses your debug key unless you set `ELEMENT_CAST_KEYSTORE`, `ELEMENT_CAST_KEYSTORE_PASSWORD`, `ELEMENT_CAST_KEY_ALIAS` and `ELEMENT_CAST_KEY_PASSWORD`.
 
