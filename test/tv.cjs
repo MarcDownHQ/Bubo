@@ -18,6 +18,7 @@ class FakeTV extends EventEmitter {
     this.fingerprint = digest(Buffer.from(String(pem).replace(/-----[^-]+-----|\s/g, ''), 'base64'))
     this.paired = new Set()
     this.casts = []
+    this.capabilities = {video:['video/avc'], audio:['audio/opus','audio/mp4a-latm']}
     this.server = createServer({key:readFileSync(key), cert:pem, requestCert:true, rejectUnauthorized:false, minVersion:'TLSv1.3'}, socket => this.serve(socket))
   }
 
@@ -48,7 +49,8 @@ class FakeTV extends EventEmitter {
           cast.media = socket
           this.emit('attached', cast)
         }
-        say({t:'hello', v:next.v, name:'Test TV', paired:this.paired.has(id)})
+        say({t:'hello', v:next.v, name:'Test TV', paired:this.paired.has(id),
+          capabilities:this.paired.has(id) && !media ? this.capabilities : undefined})
       }
       if (media && !['hello', 'ping'].includes(next.t)) throw Error('control on media channel')
       if (next.t === 'pair') {

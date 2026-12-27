@@ -157,6 +157,15 @@ public final class LinkTest {
         log.next("stopped stopped");
     }
 
+    @Test public void fileTracksRequireMatchingAdvertisedDecoders() throws Exception {
+        JSONObject spec = Wire.message("spec", "video", Wire.message("track", "mime", "video/hevc"));
+        JSONObject caps = new JSONObject("{\"video\":[\"video/avc\"]}");
+        assertFalse(Link.supports(caps, spec, "video"));
+        assertTrue(Link.supports(caps, spec, "audio"));
+        caps.getJSONArray("video").put("video/hevc");
+        assertTrue(Link.supports(caps, spec, "video"));
+    }
+
     @Test public void seekCrossesBothSocketsAndIgnoresOldState() throws Exception {
         Log log = new Log();
         Link link = link();

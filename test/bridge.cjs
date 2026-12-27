@@ -77,6 +77,11 @@ async function test() {
   send('list')
   assert.equal((await next('tvs')).tvs[0].id,id)
   const spec = {video:{width:1280,height:720,url:'secret'},audio:{rate:48000,channels:2},cookie:'secret'}
+  tv.capabilities.audio = []
+  send('start',{tv:id,spec})
+  assert.equal((await next('stopped')).reason,'unsupported')
+  assert.equal(tv.casts.length,0)
+  tv.capabilities.audio = ['audio/opus']
   send('start',{tv:id,spec})
   await next('ready')
   const cast = tv.casts[0]
@@ -101,6 +106,20 @@ async function test() {
   await next('stopped')
   assert.deepEqual(resumed.messages.map(m=>m.t),['pause','stop'])
   resumed.media.resume()
+  const store = join(work,'home','tvs.json')
+  const peers = fs.readFileSync(store)
+  const impostor = new FakeTV(work)
+  try {
+    const changed = JSON.parse(peers)
+    changed[tv.fingerprint.toString('hex')].address = '127.0.0.1:' + await impostor.listen()
+    fs.writeFileSync(store,JSON.stringify(changed))
+    send('start',{tv:id,spec})
+    assert.equal((await next('stopped')).reason,'identity')
+    assert.equal(impostor.casts.length,0)
+  } finally {
+    fs.writeFileSync(store,peers)
+    impostor.close()
+  }
   send('forget',{id})
   let listing = await next('tvs')
   if (listing.tvs.length) listing = await next('tvs')
