@@ -1,0 +1,18 @@
+# Capture boundaries
+
+The extension sends tracks from the chosen video. The page URL, cookies and
+unrelated players stay on the sender. A local file supports seeking from the
+phone. App sharing uses Android consent and filters playback audio by UID.
+The optional landscape lock temporarily changes phone rotation. An app can
+still require portrait.
+
+A Nightglass sender supplies a local channel relay. The receiver plugin offers
+a single live channel with sharing disabled so it cannot be cast again.
+See [capture limitations](../../docs/SECURITY.md) and [Nightglass setup](../../nightglass/README.md).
+
+## Sources
+
+- [Browser capture](../../extension/lib/capture.ts)
+- [App source](../../android/phone/src/main/java/dev/marcdown/bubo/phone/AppSource.java)
+- [File source](../../android/phone/src/main/java/dev/marcdown/bubo/phone/FileSource.java)
+- [Nightglass plugin](../../nightglass/plugin/src/lib.rs)
