@@ -31,7 +31,10 @@ paths and measured counts in the job summary.
 JaCoCo covers the Android unit tests, Vitest collects V8 coverage for the
 extension, gcov measures the bridge's C library, coverage.py measures the
 Nightglass Python unit tests and LLVM measures the Rust plugin's native tests.
-The coverage build links a separately instrumented copy of the C library.
+The coverage build links a separately instrumented copy of the C library
+with the gcov runtime from the same GCC installation. The bridge tests must
+produce a nonempty profile for each instrumented C file. Missing data stops
+collection before gcov can count all of that file's lines as missed.
 Release packages are unchanged. Browser and Wasm integration checks do not
 supply line hits to the unit test collectors.
 
