@@ -16,6 +16,20 @@ import org.robolectric.annotation.Config
 class PhoneScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun sharingDefaultsToLandscapeAndCanKeepTheCurrentRotation() {
+        var rotate: Boolean? = null
+        compose.setContent {
+            AppChooser(listOf(App("Clock", 10)), canRotate = false, dismiss = {}) { _, lock -> rotate = lock }
+        }
+        compose.onNodeWithText("Clock").performClick()
+        compose.onNodeWithText("Lock phone in landscape").assertIsOn()
+        compose.onNodeWithText("Next").performClick()
+        assertEquals(true, rotate)
+        compose.onNodeWithText("Lock phone in landscape").performClick().assertIsOff()
+        compose.onNodeWithText("Next").performClick()
+        assertEquals(false, rotate)
+    }
+
     @Test fun changingRoomsChangesTheDestination() {
         val choices = listOf(TvInfo("1", "Kitchen", true, true), TvInfo("2", "Lounge", true, true))
         var selected by mutableStateOf("1")
