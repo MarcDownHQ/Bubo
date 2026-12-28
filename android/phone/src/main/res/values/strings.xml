@@ -28,7 +28,9 @@
     <string name="share">Share an app</string>
     <string name="share_help">Only what you choose is sent. Sharing an app sends everything it shows, and only that app\'s sound.</string>
     <string name="share_title">Which app do you want to share?</string>
-    <string name="share_next">On the next screen, pick \"Share one app\" and choose %1$s again. Everything it shows goes to the TV.</string>
+    <string name="share_landscape">Lock phone in landscape</string>
+    <string name="share_rotation_access">Allow Bubo to modify system settings to rotate your phone during sharing. If you skip this, sharing uses your current settings.</string>
+    <string name="share_next">When Android asks what to share, pick \"Share one app\" and choose %1$s again. Everything it shows goes to the TV.</string>
     <string name="share_audio">Allow audio recording so the app\'s sound can reach the TV. The microphone is never used.</string>
     <string name="browser">Browser casting</string>
     <string name="browser_help">Lets the Bubo extension in Brave on this phone use your TVs. Keeps a small notification.</string>

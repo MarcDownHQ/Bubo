@@ -37,6 +37,8 @@ final class AppSource implements Source {
     private final Context context;
     private final MediaProjection projection;
     private final int uid;
+    private final boolean landscape;
+    private boolean locked;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable better = () -> bitrate(this.bits * 5 / 4);
     private volatile boolean running = true;
@@ -47,10 +49,11 @@ final class AppSource implements Source {
     private Link link;
     private int bits = MOST_BITS, volume = -1;
 
-    AppSource(Context context, MediaProjection projection, int uid, Runnable ended) {
+    AppSource(Context context, MediaProjection projection, int uid, boolean landscape, Runnable ended) {
         this.context = context;
         this.projection = projection;
         this.uid = uid;
+        this.landscape = landscape;
         projection.registerCallback(new MediaProjection.Callback() {
             @Override public void onStop() { if (running) ended.run(); }
         }, main);
@@ -69,6 +72,7 @@ final class AppSource implements Source {
         try {
             startAudio();
             startVideo();
+            if (landscape) locked = LandscapeLock.acquire(context);
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "Capture failed", e);
             link.stop();
@@ -213,6 +217,7 @@ final class AppSource implements Source {
         if (!running) return;
         running = false;
         main.removeCallbacks(better);
+        if (locked) LandscapeLock.restore(context);
         if (volume >= 0) context.getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0);
         projection.stop();
         new Thread(() -> {

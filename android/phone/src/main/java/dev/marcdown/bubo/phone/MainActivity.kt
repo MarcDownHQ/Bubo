@@ -2,12 +2,14 @@ package dev.marcdown.bubo.phone
 
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.RECORD_AUDIO
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -49,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private var shared by mutableStateOf<Uri?>(null)
     private var apps by mutableStateOf<List<App>?>(null)
     private var captureUid = -1
+    private var landscape = false
     private var target: String? = null
 
     private val refresh = Runnable {
@@ -76,18 +79,25 @@ class MainActivity : ComponentActivity() {
         val tv = target
         if (result.resultCode == RESULT_OK && data != null && tv != null && captureUid != -1) {
             CastService.send(this, Intent(CastService.SHARE).putExtra(CastService.CONSENT, data)
+                .putExtra(CastService.LANDSCAPE, landscape)
                 .putExtra(CastService.UID, captureUid).putExtra(CastService.TV, tv))
         }
     }
     private val permissions = registerForActivityResult(RequestMultiplePermissions()) {
         if (granted(RECORD_AUDIO)) capture() else notice = getString(R.string.share_audio)
     }
+    private val rotationAccess = registerForActivityResult(StartActivityForResult()) {
+        if (CastService.running?.cast() == null) LandscapeLock.restore(this)
+        requestAudio()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val state = savedInstanceState
         enableEdgeToEdge()
+        if (CastService.running?.cast() == null) LandscapeLock.restore(this)
         captureUid = state?.getInt("uid") ?: -1
+        landscape = state?.getBoolean(CastService.LANDSCAPE) ?: false
         target = state?.getString("target")
         if (state == null) take(intent) else shared = state.getString("shared")?.let(Uri::parse)
         setContent {
@@ -114,11 +124,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 apps?.let { choices ->
-                    AppChooser(choices, dismiss = { apps = null }) { app ->
+                    AppChooser(choices, Settings.System.canWrite(this), dismiss = { apps = null }) { app, rotate ->
                         apps = null
                         captureUid = app.uid
-                        if (granted(RECORD_AUDIO)) capture()
-                        else permissions.launch(arrayOf(RECORD_AUDIO, POST_NOTIFICATIONS))
+                        landscape = rotate
+                        prepareCapture()
                     }
                 }
                 browserAsk?.let { ask ->
@@ -135,6 +145,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         val out = outState
         out.putInt("uid", captureUid)
+        out.putBoolean(CastService.LANDSCAPE, landscape)
         out.putString("target", target)
         out.putString("shared", shared?.toString())
         super.onSaveInstanceState(out)
@@ -259,6 +270,23 @@ class MainActivity : ComponentActivity() {
             .filterNot { it.activityInfo.packageName == packageName }
             .map { App(it.loadLabel(packageManager).toString(), it.activityInfo.applicationInfo.uid) }
             .sortedBy { it.label.lowercase() }
+    }
+
+    private fun prepareCapture() {
+        if (landscape && !Settings.System.canWrite(this)) {
+            try {
+                rotationAccess.launch(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
+                return
+            } catch (_: ActivityNotFoundException) {
+                landscape = false
+            }
+        }
+        requestAudio()
+    }
+
+    private fun requestAudio() {
+        if (granted(RECORD_AUDIO)) capture()
+        else permissions.launch(arrayOf(RECORD_AUDIO, POST_NOTIFICATIONS))
     }
 
     private fun capture() {

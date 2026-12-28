@@ -44,11 +44,31 @@ internal fun Confirm(
 }
 
 @Composable
-internal fun AppChooser(choices: List<App>, dismiss: () -> Unit, select: (App) -> Unit) {
+internal fun AppChooser(choices: List<App>, canRotate: Boolean, dismiss: () -> Unit, select: (App, Boolean) -> Unit) {
     var chosen by remember { mutableStateOf<App?>(null) }
+    var landscape by remember { mutableStateOf(true) }
     val app = chosen
     if (app != null) {
-        Confirm(app.label, R.string.next, stringResource(R.string.share_next, app.label), dismiss) { select(app) }
+        AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(app.label) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.share_next, app.label))
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(landscape, role = Role.Checkbox) { landscape = it }
+                            .heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = landscape, onCheckedChange = null)
+                        Text(stringResource(R.string.share_landscape), Modifier.padding(start = 12.dp))
+                    }
+                    if (landscape && !canRotate) Hint(R.string.share_rotation_access)
+                }
+            },
+            dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { Button({ select(app, landscape) }) { Text(stringResource(R.string.next)) } }
+        )
     } else {
         AlertDialog(
             onDismissRequest = dismiss,
