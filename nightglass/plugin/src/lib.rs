@@ -119,3 +119,7 @@ impl sharing::Guest for Bubo {
 }
 
 export!(Bubo, sharing);
+
+#[cfg(test)]
+#[path = "../../test/catalog.rs"]
+mod catalog;

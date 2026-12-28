@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+unset RUSTUP_TOOLCHAIN
+out=$PWD/build/coverage
+rm -rf "$out"
+mkdir -p "$out/desktop"
+
+rm -f android/build/coverage/android.xml
+android/gradlew -p android --no-daemon -q -PbuboCoverage buboCoverage
+cp android/build/coverage/android.xml "$out"
+
+pnpm --dir extension install --frozen-lockfile
+pnpm --dir extension exec vitest run --config test/vitest.config.ts --coverage
+
+(
+    cd nightglass
+    export COVERAGE_FILE=$out/python.db
+    measure=(uv run --python 3.13 --frozen --with coverage==7.13.1 coverage)
+    "${measure[@]}" run --source=. --omit='test/*,.venv/*,generated/*' -m unittest discover -s test
+    "${measure[@]}" json -o "$out/python.json"
+)
+
+for source in desktop/native/*.c; do
+    gcc -O0 -fPIC --coverage -c "$source" -o "$out/desktop/$(basename "$source" .c).o"
+done
+cp desktop/*.blood "$out/desktop"
+(
+    cd "$out/desktop"
+    ar rcs libbubocov.a ./*.o
+    sed -i '/c_sources:/d;s/libs: \[/libs: ["bubocov", "gcov", /' package.blood
+    LIBRARY_PATH=$PWD blood build --dev -o bridge
+)
+node test/bridge.cjs "$out/desktop/bridge"
+gcov --json-format --stdout "$out"/desktop/*.gcno > "$out/native.jsonl"
+
+host=$(rustc -vV | awk '/^host:/ {print $2}')
+llvm=$(rustc --print sysroot)/lib/rustlib/$host/bin
+RUSTFLAGS='-C instrument-coverage' \
+    cargo test --no-run --locked --lib --manifest-path nightglass/plugin/Cargo.toml \
+    --target-dir build/plugin-coverage --message-format=json > "$out/cargo.jsonl"
+binary=$(python3 -c 'import json, sys
+exe, = [r["executable"] for r in map(json.loads, sys.stdin) if r.get("executable")]
+print(exe)' < "$out/cargo.jsonl")
+LLVM_PROFILE_FILE="$out/%m.profraw" "$binary"
+"$llvm/llvm-profdata" merge -sparse "$out"/*.profraw -o "$out/plugin.profdata"
+"$llvm/llvm-cov" export "$binary" -summary-only -instr-profile="$out/plugin.profdata" \
+    nightglass/plugin/src > "$out/plugin.json"

@@ -1,0 +1,28 @@
+apply plugin: 'jacoco'
+jacoco.toolVersion = '0.8.13'
+
+def report = tasks.register('buboCoverage', JacocoReport) {
+    reports {
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file('coverage/android.xml')
+        html.required = false
+    }
+}
+
+subprojects { module ->
+    apply plugin: 'jacoco'
+    jacoco.toolVersion = '0.8.13'
+    tasks.withType(Test).configureEach {
+        jacoco {
+            includeNoLocationClasses = true
+            includes = ['dev.marcdown.bubo.*']
+        }
+    }
+    report.configure {
+        dependsOn "${module.path}:testDebugUnitTest"
+        executionData.from(module.fileTree('build/outputs/unit_test_code_coverage/debugUnitTest') { include 'testDebugUnitTest.exec' })
+        classDirectories.from(module.fileTree('build/intermediates/javac/debug') { include '**/*.class' },
+            module.fileTree('build/tmp/kotlin-classes/debug') { include '**/*.class' })
+        sourceDirectories.from(module.file('src/main/java'))
+    }
+}

@@ -10,3 +10,5 @@ ext.signingFile = System.getenv('BUBO_KEYSTORE')
 subprojects {
     tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xlint:deprecation'] }
 }
+
+if (hasProperty('buboCoverage')) apply from: '../test/coverage/android.gradle'
