@@ -72,11 +72,5 @@ if (process.argv[2] === '--isolated') {
   test(process.argv[3]).catch(error => { console.error(error); process.exitCode = 1 })
 } else {
   const binary = resolve(process.argv[2] || join(__dirname, '../dist/bubo-bridge'))
-  execFileSync('unshare', ['-Urn', 'sh', '-ec', [
-    'ip link set lo up',
-    'ip link add bubo0 type dummy',
-    'ip addr add ' + ip + '/24 dev bubo0',
-    'ip link set bubo0 multicast on up',
-    'exec "$@"'
-  ].join('\n'), 'bubo', process.execPath, __filename, '--isolated', binary], {stdio:'inherit'})
+  execFileSync(join(__dirname, 'network.sh'), [ip, process.execPath, __filename, '--isolated', binary], {stdio:'inherit'})
 }

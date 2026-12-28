@@ -14,7 +14,7 @@
 
 **Where** `mise.toml` `rust-toolchain.toml` `build.sh` `.gitignore` `.repo/lint` `.repo/test`
 
-**Tests** `test/bridge.cjs` `test/browser.cjs` `test/discovery.cjs` `nightglass/test.sh` verify a packaged sender against isolated receivers.
+**Tests** `test/bridge.cjs` `test/browser.cjs` `test/discovery.cjs` `nightglass/test.sh` verify a packaged sender against isolated receivers in the multicast network created by `test/network.sh`.
 
 **Evidence** Existing entry points in test/README.md and nightglass/README.md and the v2 build at d8050a9.
 
