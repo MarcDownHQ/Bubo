@@ -23,24 +23,28 @@ compares extension startup and settings screenshots when the popup workload
 or its inputs change.
 
 Use Linux with a full Git checkout, mise, rustup, Android SDK 36 with build
-tools 36.0.0, a C/C++ toolchain, CMake, pkg-config, OpenSSL and json-c headers,
+tools 36.0.0, GCC with gcov, binutils, CMake, pkg-config, OpenSSL and json-c headers,
 FFmpeg with libx264, zip, iproute2 and user and network namespaces. Set
 `ANDROID_HOME` to the SDK root. Install the [pinned tools](../mise.toml)
 with `mise install` after reviewing the configuration. The Rust toolchain file
-selects the Wasm target. Chromium runs headless with a fresh profile and
+selects the Wasm target and LLVM tools. Chromium runs headless with a fresh profile and
 requires its Linux runtime libraries.
 
 - `mise run check` checks the repository, compilers, linters and formatting.
 - `mise exec -- .repo/test` builds the packages and runs the automated tests.
   It fetches the pinned Nightglass host. To reuse an existing clean checkout
   at that commit, set `NIGHTGLASS_ROOT` to its absolute path.
+- `mise run coverage summary` runs the instrumented suites and writes
+  `build/coverage/summary.md` with per-file results and missing reports.
+- `mise run coverage check` collects fresh results and fails below 98% or with
+  incomplete reports. Both the local gate and GitHub run this check.
 - `BASE_REF=origin/master mise run gate` verifies a committed branch after
   fetching its target. Replace `origin/master` with the parent for a stacked PR.
 - `mise run audit` scans all history, including unchanged dependencies.
 
 The tests cover synthetic sources and a simulated TV. Hardware, real Wi-Fi
-and app sharing still require the device exercises above. A passing run does
-not certify a whole-project line coverage percentage. The 98% target needs
-coverage collection across all the production languages.
+and app sharing still require the device exercises above. The
+[coverage policy](../brain/architecture/checks.md) describes the collectors
+and which suites contribute line hits.
 
 See the [project index](../brain/BRAIN.md) for capture and transport contracts.

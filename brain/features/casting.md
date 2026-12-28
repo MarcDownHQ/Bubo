@@ -16,3 +16,4 @@ See [capture limitations](../../docs/SECURITY.md) and [Nightglass setup](../../n
 - [App source](../../android/phone/src/main/java/dev/marcdown/bubo/phone/AppSource.java)
 - [File source](../../android/phone/src/main/java/dev/marcdown/bubo/phone/FileSource.java)
 - [Nightglass plugin](../../nightglass/plugin/src/lib.rs)
+- [Catalog and receiver key tests](../../nightglass/test/catalog.rs)

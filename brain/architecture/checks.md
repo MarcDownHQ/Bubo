@@ -20,10 +20,33 @@ It captures the real extension settings page with the same viewport and records
 startup time and memory. It does not measure video latency. The weekly audit
 checks full history. PR scans report newly introduced findings.
 
+## Line coverage
+
+The final integration step requires a report for every tracked source and at
+least 98% of executable lines covered. The gate sums hits and executable lines
+across files and compares integer counts before rounding. It rejects missing
+sources even when the measured files meet the floor. GitHub shows the missing
+paths and measured counts in the job summary.
+
+JaCoCo covers the Android unit tests, Vitest collects V8 coverage for the
+extension, gcov measures the bridge's C library, coverage.py measures the
+Nightglass Python unit tests and LLVM measures the Rust plugin's native tests.
+The coverage build links a separately instrumented copy of the C library.
+Release packages are unchanged. Browser and Wasm integration checks do not
+supply line hits to the unit test collectors.
+
+The inventory starts from Git, including unfamiliar source types, executable
+scripts and Gradle files. Test infrastructure includes the feasibility lab,
+test harnesses and repository checks. Static assets, declarations, dependency
+manifests and documentation have no executable lines.
+
 ## Sources
 
 - [GitHub build](../../.github/workflows/ci.yml)
 - [Local gate](../../mise-tasks/gate)
+- [Coverage task](../../mise-tasks/coverage)
+- [Collectors](../../test/coverage/collect.sh)
+- [Coverage policy](../../test/coverage/report.py)
 - [Test suite](../../.repo/test)
 - [Isolated test network](../../test/network.sh)
 - [Repository checks](../../.github/workflows/baseline.yml)
