@@ -12,3 +12,35 @@
 | What a stranger can do to the TV app | `node hostile.cjs ADDRESS:46980` | The TV app open and idle |
 
 Run `npm ci` and `./fixtures.sh` in this folder first. Browsers run headless with their own temporary profile.
+
+## Continuous integration
+
+The [Bubo workflow](../.github/workflows/ci.yml) runs on pull requests to any
+branch, pushes to master and manual dispatch. The [repository checks](../.github/workflows/baseline.yml)
+verify documentation and scan new security findings on pull requests. The weekly
+audit scans the full history. [PR evidence](../.github/workflows/evidence.yml)
+compares extension startup and settings screenshots when the popup workload
+or its inputs change.
+
+Use Linux with a full Git checkout, mise, rustup, Android SDK 36 with build
+tools 36.0.0, a C/C++ toolchain, CMake, pkg-config, OpenSSL and json-c headers,
+FFmpeg with libx264, zip, iproute2 and user and network namespaces. Set
+`ANDROID_HOME` to the SDK root. Install the [pinned tools](../mise.toml)
+with `mise install` after reviewing the configuration. The Rust toolchain file
+selects the Wasm target. Chromium runs headless with a fresh profile and
+requires its Linux runtime libraries.
+
+- `mise run check` checks the repository, compilers, linters and formatting.
+- `mise exec -- .repo/test` builds the packages and runs the automated tests.
+  It fetches the pinned Nightglass host. To reuse an existing clean checkout
+  at that commit, set `NIGHTGLASS_ROOT` to its absolute path.
+- `BASE_REF=origin/master mise run gate` verifies a committed branch after
+  fetching its target. Replace `origin/master` with the parent for a stacked PR.
+- `mise run audit` scans all history, including unchanged dependencies.
+
+The tests cover synthetic sources and a simulated TV. Hardware, real Wi-Fi
+and app sharing still require the device exercises above. A passing run does
+not certify a whole-project line coverage percentage. The 98% target needs
+coverage collection across all the production languages.
+
+See the [project index](../brain/BRAIN.md) for capture and transport contracts.

@@ -10,6 +10,8 @@ DRM and cross-origin restrictions can block capture. Bubo won't fall back to scr
 
 We've [tested Bubo](docs/TESTED.md) on Linux and Android emulators. We haven't tested on physical phones or TVs, over Wi-Fi or with a VPN. The desktop helper targets Linux.
 
+See [Continuous integration](test/README.md#continuous-integration) for the automated checks and local verification commands.
+
 ## Set up Bubo
 
 Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.25, a C compiler, OpenSSL 3 or later, json-c, Node.js 26, pnpm 10.33.0 and `zip`. Install development headers for OpenSSL and json-c. The build runs the tests and writes the apps, Linux helper, extension archive and checksums to `dist/`.
