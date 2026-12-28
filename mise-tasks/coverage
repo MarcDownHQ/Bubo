@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Measure whole-project line coverage (check or summary)"
+set -euo pipefail
+
+case ${1:-check} in
+    check|summary) ;;
+    *) echo 'Usage: mise run coverage [check|summary]' >&2; exit 2 ;;
+esac
+python3 -m unittest discover -s test/coverage
+bash test/coverage/collect.sh
+python3 test/coverage/report.py "${1:-check}"

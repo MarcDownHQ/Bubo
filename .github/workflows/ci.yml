@@ -27,9 +27,9 @@ jobs:
       - name: Install Linux and Android dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libssl-dev libjson-c-dev ffmpeg iproute2
+          sudo apt-get install -y --no-install-recommends libssl-dev libjson-c-dev ffmpeg iproute2 gcc binutils
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
       - name: Check contracts, lint and types
         run: mise run check
-      - name: Build packages and test Android, the desktop bridge, Chromium and Nightglass
+      - name: Build and test Bubo, then require 98% whole-project line coverage
         run: .repo/test

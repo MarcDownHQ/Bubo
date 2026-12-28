@@ -6,5 +6,5 @@ unset RUSTUP_TOOLCHAIN
 pnpm --dir extension install --frozen-lockfile
 pnpm --dir extension check
 for file in test/*.cjs; do node --check "$file"; done
-uvx --from ruff==0.14.10 ruff check nightglass
+uvx --from ruff==0.14.10 ruff check nightglass test/coverage
 cargo fmt --manifest-path nightglass/plugin/Cargo.toml --check
