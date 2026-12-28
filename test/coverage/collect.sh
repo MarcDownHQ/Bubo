@@ -35,7 +35,7 @@ gcov --json-format --stdout "$out"/desktop/*.gcno > "$out/native.jsonl"
 
 host=$(rustc -vV | awk '/^host:/ {print $2}')
 llvm=$(rustc --print sysroot)/lib/rustlib/$host/bin
-RUSTFLAGS='-C instrument-coverage' \
+LLVM_PROFILE_FILE="$out/build-scripts/%m.profraw" RUSTFLAGS='-C instrument-coverage' \
     cargo test --no-run --locked --lib --manifest-path nightglass/plugin/Cargo.toml \
     --target-dir build/plugin-coverage --message-format=json > "$out/cargo.jsonl"
 binary=$(python3 -c 'import json, sys
