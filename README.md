@@ -52,6 +52,8 @@ To use a site's Cast button, turn on "Show Cast on videos" under Settings > Webs
 
 "Share an app" sends everything the app shows. Pick "Share one app" in Android's prompt. Bubo can't detect if you choose the entire screen instead. Apps that block screenshots may still send sound.
 
+"Lock phone in landscape" is on by default for app sharing. Allow Bubo to modify system settings when prompted to use it. The lock affects the whole phone during the cast. Bubo restores the previous rotation settings when sharing ends. If Android kills Bubo during a cast, reopen Bubo to restore rotation. Apps that require portrait may still appear upright with bars on either side. Uncheck the option or skip the permission to keep your current rotation settings.
+
 </details>
 
 ### Switching Android apps
