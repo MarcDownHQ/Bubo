@@ -19,6 +19,8 @@ class FakeTV extends EventEmitter {
     this.paired = new Set()
     this.casts = []
     this.capabilities = {video:['video/avc'], audio:['audio/opus','audio/mp4a-latm']}
+    // The loopback fixture pairs self-signed clients by fingerprint.
+    // nosemgrep: repo.javascript-unverified-tls
     this.server = createServer({key:readFileSync(key), cert:pem, requestCert:true, rejectUnauthorized:false, minVersion:'TLSv1.3'}, socket => this.serve(socket))
   }
 
