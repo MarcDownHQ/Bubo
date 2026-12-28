@@ -27,10 +27,18 @@ cp desktop/*.blood "$out/desktop"
 (
     cd "$out/desktop"
     ar rcs libbubocov.a ./*.o
-    sed -i '/c_sources:/d;s/libs: \[/libs: ["bubocov", "gcov", /' package.blood
+    cp "$(gcc -print-file-name=libgcov.a)" libbubogcov.a
+    sed -i '/c_sources:/d;s/libs: \[/libs: ["bubocov", "bubogcov", /' package.blood
     LIBRARY_PATH=$PWD blood build --dev -o bridge
 )
-node test/bridge.cjs "$out/desktop/bridge"
+GCOV_EXIT_AT_ERROR=1 node test/bridge.cjs "$out/desktop/bridge"
+for notes in "$out"/desktop/*.gcno; do
+    profile=${notes%.gcno}.gcda
+    if [[ ! -s $profile ]]; then
+        echo "Missing or empty native coverage profile: $profile" >&2
+        exit 1
+    fi
+done
 gcov --json-format --stdout "$out"/desktop/*.gcno > "$out/native.jsonl"
 
 host=$(rustc -vV | awk '/^host:/ {print $2}')
