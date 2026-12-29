@@ -73,7 +73,7 @@ it('links only after approval and displays the same digits as the phone', async 
   let expected = ''
   const { local, close } = phone((request, reply) => {
     expect(request).toMatchObject({ t: 'link', v: 1, name: 'Browser' })
-    const hash = createHash('sha256').update(Buffer.from(request.nonce, 'base64')).update(nonce).digest()
+    const hash = createHash('sha256').update(Buffer.from(request.nonce!, 'base64')).update(nonce).digest()
     expected = String(hash.readUInt32BE() % 1e6).padStart(6, '0')
     reply({ t: 'link', nonce: nonce.toString('base64') })
     reply({ t: 'linked', ...saved })
@@ -112,7 +112,7 @@ it.each(['success', 'wrong proof', 'rejected'])('checks both ends of the phone h
     if (request.t === 'hello') {
       expect(request).toMatchObject({ v: 1, id: saved.id })
       const proof = (label: string) => createHmac('sha256', key)
-        .update(label).update(Buffer.from(request.nonce, 'base64')).update(nonce).digest('base64')
+        .update(label).update(Buffer.from(request.nonce!, 'base64')).update(nonce).digest('base64')
       expected = proof('browser')
       reply({ t: 'hello', nonce: nonce.toString('base64'), proof: mode === 'wrong proof' ? '' : proof('app') })
     } else if (request.t === 'proof') {

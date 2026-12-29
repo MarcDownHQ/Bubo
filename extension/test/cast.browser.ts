@@ -56,10 +56,10 @@ beforeAll(async () => {
   })
   vi.spyOn(navigator.userActivation, 'isActive', 'get').mockImplementation(() => activated)
   vi.spyOn(performance, 'now').mockImplementation(() => time)
-  vi.stubGlobal('defineUnlistedScript', (run: () => void) => run)
+  vi.stubGlobal('defineUnlistedScript', (main: () => void) => ({ main }))
   const { default: run } = await import('../entrypoints/cast')
-  run()
-  run()
+  run.main()
+  run.main()
 })
 
 beforeEach(() => {

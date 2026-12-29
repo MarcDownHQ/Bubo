@@ -24,9 +24,9 @@ async function background() {
     registerContentScripts: vi.fn(),
   }
   vi.stubGlobal('chrome', { runtime, permissions, scripting })
-  vi.stubGlobal('defineBackground', (run: () => void) => run)
+  vi.stubGlobal('defineBackground', (main: () => void) => ({ main }))
   const { default: run } = await import('../entrypoints/background')
-  run()
+  run.main()
   const attach = async (target = port()) => {
     await runtime.onConnect.emit(target)
     return target
