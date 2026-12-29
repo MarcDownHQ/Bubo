@@ -165,6 +165,34 @@ async function check(folder, url, legacy) {
     console.log("Decoded H.264 and Opus through both relays for " + new URL(url).pathname);
 }
 
+function verifyInstall(folder) {
+    const bin = folder + "/bin";
+    fs.mkdirSync(bin);
+    const link = folder + "/bubo-nightglass";
+    fs.copyFileSync(cli, bin + "/bubo-nightglass");
+    fs.symlinkSync(bin + "/bubo-nightglass", link);
+    const options = {
+        cwd: folder,
+        env: {
+            HOME: folder, PATH: bin, BUBO_HOME: folder + "/clean",
+            LLVM_PROFILE_FILE: process.env.LLVM_PROFILE_FILE,
+        },
+        timeout: 15000,
+    };
+    const missing = spawnSync(link, ["list"], options);
+    assert.equal(missing.status, 1);
+    assert.equal(missing.stdout.length, 0);
+    fs.copyFileSync("dist/bubo-bridge", bin + "/bubo-bridge");
+    assert.deepEqual(JSON.parse(execFileSync(link, ["list"], options)), []);
+    const secret = "fe".repeat(16);
+    const rejected = spawnSync(link, ["cast", "ab".repeat(8)], {
+        ...options, input: "https://example.com/" + secret + "/0.ts\n",
+    });
+    assert.equal(rejected.status, 1);
+    assert.equal(rejected.stdout.length, 0);
+    assert(!rejected.stderr.includes(secret));
+}
+
 async function main() {
     assert.match(execFileSync(cli, ["--help"], { encoding: "utf8" }), /receive .*list .*pair .*cast/);
     assert.equal(spawnSync(cli, ["pair"]).status, 2);
@@ -184,6 +212,7 @@ async function main() {
     });
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "nightglass-"));
     try {
+        verifyInstall(folder);
         server.listen(0, "127.0.0.1");
         await once(server, "listening");
         const url = "http://127.0.0.1:" + server.address().port;

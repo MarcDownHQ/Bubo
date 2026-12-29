@@ -41,7 +41,7 @@ class Coverage(unittest.TestCase):
     def test_inventory_includes_new_sources(self):
         for path in [
             "desktop/main.blood",
-            "nightglass/bubo-nightglass",
+            "nightglass/companion/src/main.rs",
             "src/new.language",
             "build.sh",
         ]:
