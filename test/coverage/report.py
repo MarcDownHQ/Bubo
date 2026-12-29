@@ -70,7 +70,6 @@ def measurements(sources):
         "build.sh",
         "android/gradlew",
         "nightglass/build.sh",
-        "nightglass/bubo-nightglass",
     ):
         yield from traced(OUT / "scripts/shell" / name / "cobertura.xml", Path.cwd())
 
@@ -95,10 +94,6 @@ def measurements(sources):
                         len(lines),
                     )
 
-    for name, file in json.loads((OUT / "python.json").read_text())["files"].items():
-        stats = file["summary"]
-        yield Path("nightglass") / name, stats["covered_lines"], stats["num_statements"]
-
     for row in (OUT / "native.jsonl").read_text().splitlines():
         for file in json.loads(row)["files"]:
             lines = file["lines"]
@@ -108,14 +103,15 @@ def measurements(sources):
                 len(lines),
             )
 
-    for data in json.loads((OUT / "plugin.json").read_text())["data"]:
-        for file in data["files"]:
-            lines = file["summary"]["lines"]
-            yield (
-                Path(file["filename"]).relative_to(Path.cwd()),
-                lines["covered"],
-                lines["count"],
-            )
+    for component in ("plugin", "companion"):
+        for data in json.loads((OUT / f"{component}.json").read_text())["data"]:
+            for file in data["files"]:
+                lines = file["summary"]["lines"]
+                yield (
+                    Path(file["filename"]).relative_to(Path.cwd()),
+                    lines["covered"],
+                    lines["count"],
+                )
 
     extension = json.loads((OUT / "extension/coverage-summary.json").read_text())
     for name, file in extension.items():

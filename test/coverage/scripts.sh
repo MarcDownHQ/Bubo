@@ -12,5 +12,3 @@ java -cp "$(< "$scripts/classpath")" test/coverage/Scripts.java "$scripts" > "$s
 
 bash test/coverage/wrapper.sh
 trace nightglass/build.sh
-trace nightglass/bubo-nightglass --help > "$scripts/usage"
-grep -q 'usage:' "$scripts/usage"
