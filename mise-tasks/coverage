@@ -7,5 +7,6 @@ case ${1:-check} in
     *) echo 'Usage: mise run coverage [check|summary]' >&2; exit 2 ;;
 esac
 python3 -m unittest discover -s test/coverage
+bash test/coverage/packages.sh
 bash test/coverage/collect.sh
 python3 test/coverage/report.py "${1:-check}"

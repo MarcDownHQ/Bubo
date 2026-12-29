@@ -26,3 +26,16 @@ subprojects { module ->
         sourceDirectories.from(module.file('src/main/java'))
     }
 }
+
+tasks.register('coverageTools') {
+    def agent = configurations.jacocoAgent
+    def tools = configurations.jacocoAnt
+    def destination = rootProject.file('../build/coverage/scripts')
+    doLast {
+        destination.mkdirs()
+        new File(destination, 'classpath').text = tools.asPath
+        new File(destination, 'agent.jar').bytes = zipTree(agent.singleFile).matching {
+            include 'jacocoagent.jar'
+        }.singleFile.bytes
+    }
+}

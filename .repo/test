@@ -2,7 +2,7 @@
 set -euo pipefail
 unset RUSTUP_TOOLCHAIN
 
-./build.sh
+bash test/coverage/packages.sh
 node test/discovery.cjs
 npm ci --prefix test --no-audit --no-fund
 test/fixtures.sh
@@ -23,4 +23,6 @@ fi
 }
 export CARGO_PROFILE_DEV_DEBUG=0
 nightglass/test.sh "$NIGHTGLASS_ROOT"
-mise run coverage check
+python3 -m unittest discover -s test/coverage
+bash test/coverage/collect.sh
+python3 test/coverage/report.py check

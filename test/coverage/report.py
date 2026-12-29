@@ -53,7 +53,27 @@ def inventory():
     return {Path(f) for f in files if f and is_source(Path(f))}
 
 
+def traced(report, root):
+    for cls in ET.parse(report).iter("class"):
+        path = (root / cls.attrib["filename"]).resolve().relative_to(Path.cwd())
+        lines = cls.findall("lines/line")
+        yield path, sum(int(line.attrib["hits"]) > 0 for line in lines), len(lines)
+
+
 def measurements(sources):
+    yield from traced(OUT / "blood/bridge/cobertura.xml", Path("desktop"))
+    for name in (
+        "build.sh",
+        "android/gradlew",
+        "nightglass/build.sh",
+        "nightglass/bubo-nightglass",
+    ):
+        yield from traced(OUT / "scripts/shell" / name / "cobertura.xml", Path.cwd())
+
+    for row in (OUT / "scripts/gradle.txt").read_text().splitlines():
+        hits, total, name = row.split(" ", 2)
+        yield Path(name).relative_to(Path.cwd()), int(hits), int(total)
+
     android = {
         str(p).split("/src/main/java/")[1]: p
         for p in sources
