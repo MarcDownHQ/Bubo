@@ -29,8 +29,9 @@ sources even when the measured files meet the floor. GitHub shows the missing
 paths and measured counts in the job summary.
 
 JaCoCo covers the Android unit tests, Vitest collects V8 coverage for the
-extension, gcov measures the bridge's C library, coverage.py measures the
-Nightglass Python unit tests and LLVM measures the Rust plugin's native tests.
+extension and gcov measures the bridge's C library. LLVM measures the Rust
+plugin's native tests. For the Rust companion, LLVM combines unit test profiles
+with profiles from the CLI running both directions through the Nightglass host.
 The coverage build links a separately instrumented copy of the C library
 with the gcov runtime from the same GCC installation. The bridge tests must
 produce a nonempty profile for each instrumented C file. Missing data stops
@@ -43,7 +44,7 @@ once and is covered if any class executed it.
 
 Vitest runs the extension tests in Node and headless Chromium. The packaged
 Chromium and Wasm integration tests check behavior separately. Their execution
-does not contribute line hits to Vitest or the Rust unit tests.
+does not contribute line hits to Vitest or the Wasm provider report.
 
 The inventory starts from Git, including unfamiliar source types, executable
 scripts and Gradle files. Test infrastructure includes the feasibility lab,

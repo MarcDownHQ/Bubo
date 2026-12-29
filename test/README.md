@@ -24,7 +24,7 @@ or its inputs change.
 
 Use Linux with a full Git checkout, mise, rustup, Android SDK 36 with build
 tools 36.0.0, GCC with gcov, binutils, CMake, pkg-config, OpenSSL and json-c headers,
-FFmpeg with libx264, zip, iproute2 and user and network namespaces. Set
+FFmpeg with libx264, libopus and AAC, ffprobe, zip, iproute2 and user and network namespaces. Set
 `ANDROID_HOME` to the SDK root. Install the [pinned tools](../mise.toml)
 with `mise install` after reviewing the configuration. The Rust toolchain file
 selects the Wasm target and LLVM tools. Chromium runs headless with a fresh profile and
@@ -38,7 +38,7 @@ and Chromium with `mise exec -- pnpm --dir extension exec playwright install chr
 
 - `mise run check` checks the repository, compilers, linters and formatting.
 - `mise exec -- .repo/test` builds the packages and runs the automated tests.
-  It fetches the pinned Nightglass host. To reuse an existing clean checkout
+  Both this suite and standalone coverage fetch the pinned Nightglass host. To reuse an existing clean checkout
   at that commit, set `NIGHTGLASS_ROOT` to its absolute path.
 - `mise run coverage summary` runs the instrumented suites and writes
   `build/coverage/summary.md` with per-file results and missing reports.
