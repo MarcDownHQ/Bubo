@@ -87,15 +87,30 @@ async function test() {
   tv.rejectAt = 'pair'
   send('pair',{address})
   assert.equal((await next('failed')).reason,'busy')
+  tv.rejectAt = null
+  async function pairing() {
+    const revealed = once(tv, 'code')
+    send('pair',{address})
+    await next('code')
+    const [digits] = await revealed
+    return digits
+  }
+  await pairing()
+  await close()
+  next = launch()
+  await next('hello')
+  tv.holdConfirm = true
+  send('code',{code:await pairing()})
+  await next('confirm')
+  send('cancel')
+  assert.equal((await next('failed')).reason,'cancelled')
+  tv.holdConfirm = false
   tv.rejectAt = 'confirm'
-  send('pair',{address})
-  await next('code')
-  send('code',{code:tv.code})
+  send('code',{code:await pairing()})
   await next('confirm')
   assert.equal((await next('failed')).reason,'denied')
   tv.rejectAt = null
-  send('pair',{address})
-  await next('code')
+  await pairing()
   send('code',{code:'wrong'})
   assert.equal((await next('code')).again,true)
   send('code',{code:tv.code})
@@ -159,6 +174,11 @@ async function test() {
     fs.writeFileSync(store,peers)
     impostor.close()
   }
+  send('start',{tv:id,spec})
+  await next('ready')
+  await close()
+  next = launch()
+  await next('hello')
   send('forget',{id})
   let listing = await next('tvs')
   if (listing.tvs.length) listing = await next('tvs')

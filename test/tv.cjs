@@ -55,6 +55,7 @@ class FakeTV extends EventEmitter {
           capabilities:this.paired.has(id) && !media ? this.capabilities : undefined})
       }
       if (media && !['hello', 'ping'].includes(next.t)) throw Error('control on media channel')
+      if (this.holdConfirm && next.t === 'confirm') return
       if (this.rejectAt === next.t) return say({t:'stopped',reason:next.t === 'pair' ? 'busy' : 'denied'})
       if (next.t === 'ping' && !media) this.emit('ping')
       if (next.t === 'pair') {
@@ -65,6 +66,7 @@ class FakeTV extends EventEmitter {
         const theirs = Buffer.from(next.nonce, 'base64')
         if (digest(theirs).toString('base64') !== commit) throw Error('commitment')
         this.code = String(digest('bubo pairing 1', peer, this.fingerprint, theirs, nonce).readUInt32BE() % 1e6).padStart(6, '0')
+        this.emit('code', this.code)
       }
       if (next.t === 'confirm') { this.paired.add(id); say({t:'paired'}) }
       if (next.t === 'start') {
