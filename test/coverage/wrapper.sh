@@ -29,3 +29,19 @@ ln -s "$wrapper" "$tmp/real"
 ln -s real "$tmp/gradlew"
 env -u JAVA_HOME PATH="$tmp/bin:$PATH" kcov --include-path="$wrapper" "$kcov_dir" "$tmp/gradlew" --version > "$tmp/log"
 grep -Fx "$PWD/android/gradle/wrapper/gradle-wrapper.jar" "$tmp/log"
+
+kcov_bin=$(command -v kcov)
+for tool in bash env ls; do
+    ln -s "$(command -v "$tool")" "$tmp/bin/$tool"
+done
+printf '%s\n' '#!/bin/sh' 'echo Darwin' > "$tmp/bin/uname"
+if env -u JAVA_HOME PATH="$tmp/bin" "$kcov_bin" --include-path="$wrapper" "$kcov_dir" "$wrapper" > "$tmp/log" 2>&1; then
+    exit 1
+fi
+grep -q 'xargs is not available' "$tmp/log"
+rm "$tmp/bin/java"
+printf '%s\n' '#!/bin/sh' 'echo NONSTOP' > "$tmp/bin/uname"
+if env -u JAVA_HOME PATH="$tmp/bin" "$kcov_bin" --include-path="$wrapper" "$kcov_dir" "$wrapper" > "$tmp/log" 2>&1; then
+    exit 1
+fi
+grep -q "no 'java' command could be found" "$tmp/log"
