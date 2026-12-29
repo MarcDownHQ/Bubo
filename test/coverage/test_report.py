@@ -1,7 +1,8 @@
+import tempfile
 import unittest
 from pathlib import Path
 
-from report import is_source, summarize
+from report import is_source, summarize, traced
 
 
 class Coverage(unittest.TestCase):
@@ -51,3 +52,19 @@ class Coverage(unittest.TestCase):
             "lab/native/test_native.py",
         ]:
             self.assertFalse(is_source(Path(path)), path)
+
+    def test_trace_counts_distinct_lines_and_requires_real_records(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "cobertura.xml"
+            template = '<class filename="pair.blood"><lines>{}</lines></class>'
+            first = '<line number="3" hits="8"/>'
+            second = '<line number="5" hits="0"/>'
+            report.write_text(template.format(first + second))
+            self.assertEqual(
+                list(traced(report, Path("desktop"))),
+                [(Path("desktop/pair.blood"), 1, 2)],
+            )
+            for invalid in ["", first + first, '<line number="3" hits="-1"/>']:
+                report.write_text(template.format(invalid))
+                with self.assertRaises(ValueError):
+                    list(traced(report, Path("desktop")))
