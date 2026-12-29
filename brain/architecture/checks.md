@@ -35,8 +35,15 @@ The coverage build links a separately instrumented copy of the C library
 with the gcov runtime from the same GCC installation. The bridge tests must
 produce a nonempty profile for each instrumented C file. Missing data stops
 collection before gcov can count all of that file's lines as missed.
-Release packages are unchanged. Browser and Wasm integration checks do not
-supply line hits to the unit test collectors.
+The bridge tests run the Blood debug build under kcov. The release binary
+runs separately during packaging. A kcov trace also covers the shell scripts,
+including the Gradle wrapper. JaCoCo records the Gradle daemon evaluating
+the build scripts. A line appearing in multiple generated classes counts
+once and is covered if any class executed it.
+
+Vitest runs the extension tests in Node and headless Chromium. The packaged
+Chromium and Wasm integration tests check behavior separately. Their execution
+does not contribute line hits to Vitest or the Rust unit tests.
 
 The inventory starts from Git, including unfamiliar source types, executable
 scripts and Gradle files. Test infrastructure includes the feasibility lab,

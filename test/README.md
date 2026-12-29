@@ -28,7 +28,13 @@ FFmpeg with libx264, zip, iproute2 and user and network namespaces. Set
 `ANDROID_HOME` to the SDK root. Install the [pinned tools](../mise.toml)
 with `mise install` after reviewing the configuration. The Rust toolchain file
 selects the Wasm target and LLVM tools. Chromium runs headless with a fresh profile and
-requires its Linux runtime libraries.
+requires its Linux runtime libraries. Coverage requires kcov 43 and permission
+to trace child processes. The [installer](coverage/install-kcov.sh) builds the
+pinned source archive into `~/.local/bin`. Install the development packages
+listed in the [workflow](../.github/workflows/ci.yml) and put that directory
+on your path. For a standalone coverage run on a new checkout, install
+extension dependencies with `mise exec -- pnpm --dir extension install --frozen-lockfile`
+and Chromium with `mise exec -- pnpm --dir extension exec playwright install chromium --no-shell`.
 
 - `mise run check` checks the repository, compilers, linters and formatting.
 - `mise exec -- .repo/test` builds the packages and runs the automated tests.
