@@ -38,6 +38,10 @@ public final class LinkTest {
     private Wire accept(boolean paired) throws Exception { return accept(paired, ""); }
 
     private Wire accept(boolean paired, String token) throws Exception {
+        return accept(paired, token, null);
+    }
+
+    private Wire accept(boolean paired, String token, JSONObject capabilities) throws Exception {
         SSLSocket socket = (SSLSocket) server.accept();
         Wire wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
         JSONObject hello = wire.read().json;
@@ -45,7 +49,7 @@ public final class LinkTest {
         assertEquals(Wire.TRANSPORT, hello.getInt("v"));
         assertEquals(token, hello.optString("media"));
         assertEquals(sender.fingerprint, Identity.peer(socket));
-        wire.send("hello", "v", Wire.TRANSPORT, "name", "TV", "paired", paired);
+        wire.send("hello", "v", Wire.TRANSPORT, "name", "TV", "paired", paired, "capabilities", capabilities);
         return wire;
     }
 
@@ -207,5 +211,47 @@ public final class LinkTest {
         link.stop();
         assertEquals("stop", seen.poll(5, TimeUnit.SECONDS));
         log.next("stopped stopped");
+    }
+
+    @Test public void unsupportedCodecStopsBeforeStartingMedia() throws Exception {
+        Log log = new Log();
+        Link link = link();
+        link.cast(tv.fingerprint, Wire.message("spec", "video", Wire.message("track", "mime", "video/hevc")), log);
+        try (Wire control = accept(true, "", new JSONObject("{\"video\":[\"video/avc\"]}"))) {
+            log.next("stopped unsupported");
+            assertFalse(link.active());
+        }
+    }
+
+    @Test public void closedHandshakeIsReportedAsUnreachable() throws Exception {
+        Log log = new Log();
+        link().cast(tv.fingerprint, Wire.message("spec"), log);
+        server.accept().close();
+        log.next("stopped unreachable");
+    }
+
+    @Test public void fileEndTravelsAfterTheLastSample() throws Exception {
+        Log log = new Log();
+        Link link = link();
+        assertFalse(link.room(1));
+        link.cast(tv.fingerprint, Wire.message("spec"), log);
+        try (Wire control = accept(true)) {
+            assertEquals("start", control.read().kind());
+            try (Wire media = attach(control)) {
+                log.next("ready");
+                assertTrue(link.room(3));
+                link.sample(Wire.VIDEO, true, 6000, new byte[]{1, 2, 3});
+                link.end();
+                assertArrayEquals(new byte[]{1, 2, 3}, media.read().data);
+                assertEquals("end", media.read().kind());
+                link.stop();
+                assertEquals("stop", control.read().kind());
+            }
+        }
+        log.next("stopped stopped");
+    }
+
+    @Test public void rejectsNonFiniteVolume() {
+        assertThrows(IllegalArgumentException.class, () -> Wire.message("volume", "level", Double.NaN));
     }
 }
