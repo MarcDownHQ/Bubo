@@ -57,7 +57,11 @@ def traced(report, root):
     for cls in ET.parse(report).iter("class"):
         path = (root / cls.attrib["filename"]).resolve().relative_to(Path.cwd())
         lines = cls.findall("lines/line")
-        yield path, sum(int(line.attrib["hits"]) > 0 for line in lines), len(lines)
+        hits = [int(line.attrib["hits"]) for line in lines]
+        numbers = {int(line.attrib["number"]) for line in lines}
+        if not hits or min(hits) < 0 or min(numbers) < 1 or len(numbers) != len(hits):
+            raise ValueError(f"Invalid line coverage in {report} for {path}")
+        yield path, sum(hit > 0 for hit in hits), len(hits)
 
 
 def measurements(sources):
