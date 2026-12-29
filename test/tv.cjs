@@ -55,6 +55,8 @@ class FakeTV extends EventEmitter {
           capabilities:this.paired.has(id) && !media ? this.capabilities : undefined})
       }
       if (media && !['hello', 'ping'].includes(next.t)) throw Error('control on media channel')
+      if (this.rejectAt === next.t) return say({t:'stopped',reason:next.t === 'pair' ? 'busy' : 'denied'})
+      if (next.t === 'ping' && !media) this.emit('ping')
       if (next.t === 'pair') {
         commit = next.commit
         say({t:'nonce', nonce:(nonce = randomBytes(32)).toString('base64')})

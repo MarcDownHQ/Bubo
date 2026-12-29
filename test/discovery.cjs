@@ -15,7 +15,7 @@ function announcement(ttl, label = name, key = id, type = service) {
   const instance = Buffer.concat([Buffer.from([Buffer.byteLength(label)]), Buffer.from(label), type])
   const header = Buffer.from('000084000000000200000000', 'hex')
   const srv = Buffer.from('\0\0\0\0\xb7\x84\x02tv\x05local\0', 'latin1')
-  const txt = Buffer.from('\x13id=' + key)
+  const txt = Buffer.from('\x03v=2' + (key ? '\x13id=' + key : ''))
   return Buffer.concat([header, instance, Buffer.from([0,33,128,1,0,0,0,ttl,0,srv.length]), srv,
     Buffer.from([192,12,0,16,128,1,0,0,0,ttl,0,txt.length]), txt])
 }
@@ -36,6 +36,7 @@ async function test(binary) {
     if (replied || !data.equals(question)) return
     replied = true
     socket.send(announcement(120, 'Other', '0123456789abcdef', Buffer.from('\x05_demo\x04_tcp\x05local\0')), 5353, group)
+    socket.send(announcement(120, 'Missing', ''), 5353, group)
     socket.send(announcement(120, 'Invalid', '!!!!!!!!!!!!!!!!'), 5353, group)
     socket.send(announcement(120), 5353, group)
   })
@@ -61,7 +62,7 @@ async function test(binary) {
     }
     assert.fail(!replied ? 'Missing mDNS query' : !found ? 'Missing TV' : 'Missing goodbye')
   } finally {
-    child.kill()
+    child.stdin.end()
     socket.close()
     await closed
     rmSync(home, {recursive:true, force:true})
