@@ -8,10 +8,10 @@ import org.robolectric.shadows.ShadowNsdManager;
 
 @Implements(NsdManager.class)
 public class LocalDiscovery extends ShadowNsdManager {
-    public static NsdManager.DiscoveryListener browser;
-    public static NsdManager.ResolveListener resolver;
-    public static NsdServiceInfo advertised;
-    public static NsdManager.RegistrationListener receiver;
+    public static volatile NsdManager.DiscoveryListener browser;
+    public static volatile NsdManager.ResolveListener resolver;
+    public static volatile NsdServiceInfo advertised;
+    public static volatile NsdManager.RegistrationListener receiver;
 
     @Implementation protected void discoverServices(String type, int protocol, NsdManager.DiscoveryListener listener) {
         browser = listener;
@@ -25,8 +25,8 @@ public class LocalDiscovery extends ShadowNsdManager {
         resolver = listener;
     }
     @Implementation protected void registerService(NsdServiceInfo service, int protocol, NsdManager.RegistrationListener listener) {
-        advertised = service;
         receiver = listener;
+        advertised = service;
         listener.onServiceRegistered(service);
     }
     @Implementation protected void unregisterService(NsdManager.RegistrationListener listener) {
