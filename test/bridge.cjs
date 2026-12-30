@@ -139,7 +139,7 @@ async function test() {
   send('v',{...sample,k:false})
   send('v',sample)
   send('a',{...sample,p:123457})
-  await next('state')
+  for (let i = 0; i < 40 && (await next('state')).position !== 123457; i++);
   assert.deepEqual(cast.samples.map(s=>[s.type,s.pts,s.data.toString()]),[[1,123456,'video'],[2,123457,'video']])
   send('volume',{level:1.5})
   send('volume',{level:0.25})
