@@ -1,6 +1,16 @@
 # Vocabulary
 
-- **Bridge** is the Linux native messaging process. Brave on Android uses the phone service instead.
-- **Peer** is a sender or receiver known by its paired identity, independent of its network address.
+- **Sender** captures or reads media and connects out: the phone app, or the extension with the desktop bridge.
+- **Receiver** listens and plays: the TV app or the Nightglass companion. Code and messages often say "TV" for both.
+- **Bridge** (also "helper") is the Linux native messaging process, `bubo-bridge`. On Android the phone app has its own `Bridge` class, a loopback WebSocket for Brave.
+- **Companion** in the Nightglass docs is `bubo-nightglass`. In the extension's `companion.ts` it means whichever local process relays the cast, the bridge or the phone app.
+- **Peer** is a paired device, known by its fingerprint and independent of its network address.
+- **Fingerprint** is the SHA-256 of a device's DER certificate. The **ID** shown in discovery is its first 16 hex digits.
+- **Control** and **media** are the two TLS connections of one cast. See [transport.md](architecture/transport.md).
+- **Session value** is the random token that binds a media connection to its control connection, once.
+- **Generation** counts file seeks, so late data and positions from before a seek are ignored.
+- **Spec** is the track description in `start`. It has no field for a URL or title.
+- **Live** marks a cast without file seeking: browser video, app sharing and Nightglass.
+- **Backlog** is media queued at the sender. Going over its limit is reported as **slow**.
 - **Relay** is a local Nightglass playback endpoint. Its source credentials stay with Nightglass.
-- **Live** identifies a session without file seeking. Browser video, app capture and Nightglass use this mode.
+- **Flight** is the shared visual design: the owl, night sky and pairing signal.

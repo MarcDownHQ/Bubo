@@ -20,6 +20,20 @@ It captures the real extension settings page with the same viewport and records
 startup time and memory. It does not measure video latency. The weekly audit
 checks full history. PR scans report newly introduced findings.
 
+## Repository tools
+
+The general checks in `.repo/` come from a template shared with other
+repositories. `baseline.json` records a hash for each managed file and
+`stack.py` rejects local edits, so change those files in the template and sync.
+Bubo owns the parts that describe this project:
+
+| File | Purpose |
+|---|---|
+| `.repo/lint` and `.repo/test` | The commands the gate runs for this project |
+| `.repo/reviewers.json` | The file limit for a branch |
+| `.repo/scenario.py` and `.repo/scenes/` | The settings page workload the evidence job measures |
+| `test/coverage/` | Coverage collection and the 98% policy, tested with `node --test` |
+
 ## Line coverage
 
 The final integration step requires a report for every tracked source and at
@@ -61,4 +75,5 @@ manifests and documentation have no executable lines.
 - [Test suite](../../.repo/test)
 - [Isolated test network](../../test/network.sh)
 - [Repository checks](../../.github/workflows/baseline.yml)
+- [Managed file check](../../.repo/stack.py)
 - [Comparison workload](../../.repo/scenario.py)
