@@ -57,7 +57,7 @@ manifests and documentation have no executable lines.
 - [Local gate](../../mise-tasks/gate)
 - [Coverage task](../../mise-tasks/coverage)
 - [Collectors](../../test/coverage/collect.sh)
-- [Coverage policy](../../test/coverage/report.py)
+- [Coverage policy](../../test/coverage/report.cjs)
 - [Test suite](../../.repo/test)
 - [Isolated test network](../../test/network.sh)
 - [Repository checks](../../.github/workflows/baseline.yml)
