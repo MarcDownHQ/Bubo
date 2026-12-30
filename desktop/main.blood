@@ -84,7 +84,7 @@ fn run() needs { Host } fails { Error } {
 }
 
 pub fn main() -> u8 {
-    provide { Native, std.sys.Host } {
+    provide { Native, Writer, std.sys.Host, std.tasks.PoolTasks } {
         try { run()?; 0 } catch {
             Error.Eof => 0,
             e => { std.sys.Stdio.eprintln("bubo-bridge: $e"); 1 }

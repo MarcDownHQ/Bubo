@@ -1,0 +1,49 @@
+namespace bridge
+
+struct Frame { bytes: std.bytes.Bytes, pts: u64 }
+
+struct Backlog {
+    frames: std.VecDeque<Frame>,
+    size: u64 = 0,
+    stopped: bool = false,
+}
+
+fn Backlog.push(mut b: Backlog, bytes: std.bytes.Bytes, pts: u64) -> i32 {
+    if b.stopped { return -1 }
+    let first = if b.frames.front() is .Some(f) { f.pts } else { 0u64 }
+    if bytes.len() + b.size > 25165824 || (first != 0 && pts > first && pts - first > 1200000) {
+        b.frames.clear()
+        b.size = 0
+        return 0
+    }
+    b.size += bytes.len()
+    b.frames.push_back(Frame { bytes: bytes.clone(), pts })
+    1
+}
+
+fn enqueue(state: std.sync.Mutex<Backlog>, wake: std.sync.Channel<u8>, bytes: std.bytes.Bytes, pts: u64) -> i32 {
+    let result = state.with { mut b => b.push(bytes, pts) }
+    if result == 1 { let _ = wake.try_send(1) }
+    result
+}
+
+fn stop_writer(state: std.sync.Mutex<Backlog>, wake: std.sync.Channel<u8>) {
+    state.with { mut b => b.stopped = true }
+    wake.close()
+}
+
+fn write_media(state: std.sync.Mutex<Backlog>, wake: std.sync.Channel<u8>, media: Socket) needs { Writer } {
+    loop {
+        let next = state.with { mut b =>
+            if b.stopped { return Option.None }
+            let frame = b.frames.pop_front()
+            if frame is .Some(f) { b.size -= f.bytes.len() }
+            frame
+        }
+        if next is .Some(frame) {
+            if Writer.write(media, frame.bytes) != 1 { stop_writer(state, wake); return }
+        } else {
+            let _ = wake.recv() ?? return
+        }
+    }
+}

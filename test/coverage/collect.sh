@@ -35,7 +35,7 @@ for notes in "$out"/desktop/*.gcno; do
     fi
 done
 gcc -Wall -Wextra -Werror --coverage test/coverage/native.c "$out"/desktop/*.o \
-    -Wl,--wrap=bind,--wrap=flock,--wrap=pthread_create -pthread -lssl -lcrypto -ljson-c -lresolv -o "$out/failures"
+    -Wl,--wrap=bind,--wrap=flock -pthread -lssl -lcrypto -ljson-c -lresolv -o "$out/failures"
 mkdir "$out/sandbox"
 (cd "$out/sandbox" && ../failures)
 gcov --json-format --stdout "$out"/desktop/*.gcno > "$out/native.jsonl"

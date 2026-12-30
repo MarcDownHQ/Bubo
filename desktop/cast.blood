@@ -19,7 +19,7 @@ fn clean(msg: str) -> str fails { Error } {
     } catch { _ => fail .Protocol }
 }
 
-priv fn sample(q: Queue, msg: str, video: bool, mut skipping: bool) needs { Native, std.sys.Stdio } fails { Error } {
+priv fn sample(queue: std.sync.Mutex<Backlog>, wake: std.sync.Channel<u8>, msg: str, video: bool, mut skipping: bool) needs { std.sys.Stdio } fails { Error } {
     let key = !video || flag(msg, "k")
     if skipping && !(video && key) { return }
     let pts = number(msg, "p")
@@ -31,13 +31,13 @@ priv fn sample(q: Queue, msg: str, video: bool, mut skipping: bool) needs { Nati
     frame.push_byte(if key { 1 } else { 0 })
     frame.push_u64_be(pts)
     frame.push_bytes(data)
-    let result = Native.enqueue(q, frame, pts)
+    let result = enqueue(queue, wake, frame, pts)
     if result < 0 { fail .Lost }
     skipping = result == 0
     if skipping { emit("{\"t\":\"slow\"}")? }
 }
 
-fn stream(control: Socket, q: Queue) needs { Host } fails { Error } {
+fn stream(control: Socket, queue: std.sync.Mutex<Backlog>, wake: std.sync.Channel<u8>) needs { Host } fails { Error } {
     let skipping = true
     let ping = std.perf.now_ns()
     let last = ping
@@ -48,7 +48,7 @@ fn stream(control: Socket, q: Queue) needs { Host } fails { Error } {
         if now - ping >= 2500000000 {
             ping = now
             send(control, "{\"t\":\"ping\"}")?
-            if Native.enqueue(q, packet("{\"t\":\"ping\"}"), 0) < 0 { fail .Lost }
+            if enqueue(queue, wake, packet("{\"t\":\"ping\"}"), 0) < 0 { fail .Lost }
         }
         if now - last > 8000000000 { fail .Lost }
         if ready >= 2 {
@@ -62,11 +62,11 @@ fn stream(control: Socket, q: Queue) needs { Host } fails { Error } {
             let msg = receive()?
             let kind = field(msg, "t")
             if kind == "stop" {
-                let _ = Native.write(control, packet("{\"t\":\"stop\"}"))
+                let _ = Writer.write(control, packet("{\"t\":\"stop\"}"))
                 emit("{\"t\":\"stopped\",\"reason\":\"stopped\"}")?
                 return
             }
-            if kind == "v" || kind == "a" { sample(q, msg, kind == "v", mut skipping)? }
+            if kind == "v" || kind == "a" { sample(queue, wake, msg, kind == "v", mut skipping)? }
             if kind == "pause" || kind == "resume" { send(control, "{\"t\":\"$kind\"}")? }
             if kind == "volume" {
                 let level = try { std.json.Cursor.new(msg).field("level")?.as_f64()? } catch { std.json.Bad { .. } => -1.0 }
@@ -113,12 +113,20 @@ fn session(tv: Tv, name: str, spec: str, mut started: bool, mut last: u64) needs
     send(media, "{\"t\":\"hello\",\"v\":2,\"media\":${std.json.encode(token)}}")?
     let ack = read(media)?
     if field(ack,"t") != "hello" || number(ack,"v") != 2 || !flag(ack,"paired") { fail .Protocol }
-    let .Some(q) = Native.queue(media) else { fail .Lost }
-    defer Native.join(q)
+    let queue = std.sync.Mutex.new(Backlog { frames: std.VecDeque.new<Frame>() })
+    defer { let _ = std.sync.Mutex.into_inner(move queue) }
+    let wake = std.sync.Channel.new<u8>(1)
+    defer std.sync.Channel.release(move wake)
     if started { emit("{\"t\":\"keyframe\"}")? } else { emit("{\"t\":\"ready\"}")? }
     started = true
     defer { last = std.perf.now_ns() }
-    stream(control, q)?
+    scope {
+        let writer = fork { write_media(queue, wake, media) }
+        let result: Result<(), Error> = try stream(control, queue, wake)
+        stop_writer(queue, wake)
+        std.tasks.Task.join_ok(move writer)
+        if result is .Err(e) { fail e }
+    }
 }
 
 fn cast(msg: str, name: str) needs { Host } fails { Error } {
