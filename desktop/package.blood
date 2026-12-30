@@ -5,8 +5,8 @@ Package {
     ffi: Ffi {
         symbols: ["bubo_*"]
         linux: Link {
-            c_sources: ["native/tls.c", "native/discovery.c", "native/profile.c"]
-            libs: ["ssl", "crypto", "json-c", "resolv"]
+            c_sources: ["native/tls.c", "native/profile.c"]
+            libs: ["ssl", "crypto"]
             ld_flags: ["-pthread"]
         }
     }

@@ -1,0 +1,192 @@
+namespace bridge
+
+struct Record {
+    source: std.sys.Ipv4Addr,
+    name: str,
+    id: str = "",
+    port: u16 = 0,
+    updated: u64 = 0,
+    txt_until: u64 = 0,
+    srv_until: u64 = 0,
+}
+
+linear struct Discovery {
+    socket: Option<std.os.Fd>,
+    records: Vec<Record>,
+    next_query: u64 = 0,
+    interval: u64 = 300,
+}
+
+fn Discovery.new() -> Discovery {
+    Discovery { socket: .None, records: Vec.new<Record>() }
+}
+
+fn Discovery.close(move d: Discovery) needs { std.sys.Net } {
+    let Discovery { socket, .. } = move d
+    if move socket is .Some(fd) { std.sys.Net.close(move fd) ?? () }
+}
+
+priv const IP_MULTICAST_IF: i32 = 32
+priv const IP_MULTICAST_TTL: i32 = 33
+
+priv fn open_mdns() -> std.os.Fd needs { std.sys.Net, std.os.Libc } fails { Error } {
+    let fd = std.sys.Net.socket(.V4, .Datagram) ?? fail .Unreachable
+    errdefer { std.sys.Net.close(move fd) ?? () }
+    std.os.set_nonblocking(fd) ?? fail .Unreachable
+    std.os.set_option(fd, std.os.SOL_SOCKET, std.os.SO_REUSEADDR, 1) ?? fail .Unreachable
+    std.os.set_option(fd, std.os.SOL_SOCKET, std.os.SO_REUSEPORT, 1) ?? fail .Unreachable
+    std.os.set_option(fd, 0, IP_MULTICAST_TTL, 255) ?? fail .Unreachable
+    std.os.bind(fd, std.sys.SocketAddr.unspecified(5353)) ?? fail .Unreachable
+    move fd
+}
+
+priv fn query(fd: std.os.Fd) needs { std.sys.Net, std.os.Libc } {
+    let group = std.sys.Ipv4Addr.from_bits(0xe00000fb)
+    let target = std.sys.SocketAddr.v4(group, 5353)
+    let ptr = b"\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x05_bubo\x04_tcp\x05local\x00\x00\x0c\x00\x01"
+    let addresses = std.sys.Net.local_addrs() ?? return
+    for ip in addresses {
+        if ip.bits() >> 24 == 127 { continue }
+        std.sys.Net.join_multicast_v4(fd, group, ip) ?? ()
+        std.os.set_option(fd, 0, IP_MULTICAST_IF, std.os.htonl(ip.bits()).cast_signed()) ?? continue
+        let _ = std.os.send_to(fd, target, ptr) ?? 0
+    }
+}
+
+priv fn local(ip: std.sys.Ipv4Addr) -> bool {
+    let v = ip.bits()
+    v >> 24 == 10 || v >> 24 == 127 || v >> 20 == 0xac1 || v >> 16 == 0xc0a8 || v >> 16 == 0xa9fe
+}
+
+priv fn instance(data: [u8], mut offset: u64) -> str fails { Error } {
+    let pos = offset
+    let limit = offset
+    let jumped = false
+    let jumps = 0u64
+    let expanded = 0u64
+    let labels = Vec.new<str>()
+    while pos < data.len() && expanded < 255 {
+        let n = data[pos].to_u64()
+        if n >= 192 {
+            if pos + 2 > data.len() { fail .Protocol }
+            let target = std.bytes.load_u16_be(data, pos).to_u64() & 16383
+            jumps += 1
+            if jumps > 32 || target < 12 || target >= limit { fail .Protocol }
+            if !jumped { offset = pos + 2; jumped = true }
+            limit = target
+            pos = target
+            continue
+        }
+        pos += 1
+        if n == 0 {
+            if !jumped { offset = pos }
+            if labels.len() == 4 && labels[1].eq_ignore_ascii_case("_bubo") &&
+                labels[2].eq_ignore_ascii_case("_tcp") && labels[3].eq_ignore_ascii_case("local") &&
+                !labels[0].contains("\x00") { return labels[0].clone() }
+            return ""
+        }
+        if n > 63 || pos + n > data.len() { fail .Protocol }
+        labels.push(std.text.from_utf8_slice(data[pos..pos+n]) ?? "")
+        expanded += n + 1
+        pos += n
+    }
+    fail .Protocol
+}
+
+priv fn txt_id(data: [u8]) -> str {
+    let pos = 0u64
+    while pos < data.len() {
+        let n = data[pos].to_u64()
+        pos += 1
+        if pos + n > data.len() { return "" }
+        if n == 19 {
+            let item = std.text.from_utf8_slice(data[pos..pos+n]) ?? ""
+            if item.starts_with("id=") && std.enc.is_lower_hex(item[3..19]) { return item[3..19].clone() }
+        }
+        pos += n
+    }
+    ""
+}
+
+priv fn lookup(records: Vec<Record>, source: std.sys.Ipv4Addr, name: str) -> u64 {
+    let oldest = 0u64
+    for i in 0..records.len() {
+        if records[i].source == source && records[i].name == name { return i }
+        if records[i].updated < records[oldest].updated { oldest = i }
+    }
+    if records.len() < 64 { records.len() } else { oldest }
+}
+
+fn parse_response(mut records: Vec<Record>, source: std.sys.Ipv4Addr, data: [u8], now: u64) fails { Error } {
+    if !local(source) || data.len() < 12 || data[2] & 128 == 0 { return }
+    let pos = 12u64
+    let questions = std.bytes.load_u16_be(data, 4).to_u64()
+    let count = questions + std.bytes.load_u16_be(data, 6).to_u64() +
+        std.bytes.load_u16_be(data, 8).to_u64() + std.bytes.load_u16_be(data, 10).to_u64()
+    for i in 0..count {
+        let name = instance(data, mut pos)?
+        if i < questions { pos += 4; continue }
+        if pos + 10 > data.len() { fail .Protocol }
+        let kind = std.bytes.load_u16_be(data, pos)
+        let class = std.bytes.load_u16_be(data, pos + 2)
+        let ttl = std.bytes.load_u32_be(data, pos + 4).to_u64()
+        let n = std.bytes.load_u16_be(data, pos + 8).to_u64()
+        let start = pos + 10
+        pos = start + n
+        if pos > data.len() { fail .Protocol }
+        if name == "" || class & 32767 != 1 || (kind != 33 && kind != 16) { continue }
+        let until = now + std.num.min(ttl, 15) * 1000
+        let index = lookup(records, source, name)
+        let row = Record { source, name: name.clone() }
+        if index < records.len() && records[index].source == source && records[index].name == name {
+            row = records[index].clone()
+        }
+        if kind == 33 {
+            if n < 7 { continue }
+            row.port = std.bytes.load_u16_be(data, start + 4)
+            row.srv_until = until
+        } else {
+            let id = txt_id(data[start..pos])
+            if id == "" { continue }
+            row.id = id
+            row.txt_until = until
+        }
+        row.updated = now
+        if index == records.len() { records.push(move row) } else { records.set(index, move row) ?? fail .Protocol }
+    }
+}
+
+fn discover(mut d: Discovery) -> Vec<Sighting> needs { std.sys.Net, std.os.Libc } {
+    let now = std.perf.now_ns() / 1000000
+    if now >= d.next_query {
+        d.next_query = now + d.interval
+        d.interval = std.num.min(4000, 2 * d.interval)
+        if d.socket.is_none() {
+            let attempt: Result<std.os.Fd, Error> = try open_mdns()
+            if move attempt is .Ok(fd) {
+                let old = std.mem.replace(mut d.socket, .Some(move fd))
+                if move old is .Some(previous) { std.sys.Net.close(move previous) ?? () }
+            }
+        }
+        if d.socket is .Some(fd) { query(fd) }
+    }
+    if d.socket is .Some(fd) {
+        let data = Vec.filled<u8>(9001, 0)
+        for _ in 0..128 {
+            let info = std.os.recv_from_slice(fd, mut data) ?? break
+            if info.len > 9000 { continue }
+            if info.addr is .V4 { ip, .. } {
+                parse_response(mut d.records, ip, data[0..info.len], now) ?? ()
+            }
+        }
+    }
+    let seen = Set.new<str>()
+    let rows = Vec.new<Sighting>()
+    for r in d.records {
+        if r.port != 0 && now < r.txt_until && now < r.srv_until && !seen.contains(r.id) {
+            let _ = seen.insert(r.id.clone())
+            rows.push(Sighting { id: r.id.clone(), name: r.name.clone(), address: "${r.source}:${r.port}" })
+        }
+    }
+    rows
+}

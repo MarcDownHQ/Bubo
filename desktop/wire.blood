@@ -9,7 +9,6 @@ extern service Native {
     fn lock() -> i32 = "bubo_lock";
     fn unlock(fd: i32) = "bubo_unlock";
     fn identity(mut out: [u8]) -> i32 = "bubo_identity";
-    fn discover(mut out: [u8]) -> u64 = "bubo_discover";
     fn connect(addr: [u8], pin: [u8], mut out: [u8]) -> Option<Socket> = "bubo_connect";
     fn error() -> i32 = "bubo_error";
     fn read(conn: Socket, mut out: [u8]) -> u64 = "bubo_read";
@@ -21,7 +20,7 @@ shareable extern service Writer {
     fn write(conn: Socket, data: [u8]) -> i32 = "bubo_write";
 }
 
-bundle Host = { Native, Writer, std.sys.Stdio, std.sys.Fs, std.sys.Random, std.sys.Env, std.tasks.Tasks }
+bundle Host = { Native, Writer, std.sys.Stdio, std.sys.Fs, std.sys.Random, std.sys.Env, std.tasks.Tasks, std.sys.Net, std.os.Libc }
 @derive(Copy, Show)
 enum Error { Eof, Protocol, Storage, Unreachable, Identity, Address, Lost, Version, Unpaired, Code, Cancelled, Timeout }
 

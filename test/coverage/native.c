@@ -2,22 +2,11 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
-#include <string.h>
-#include <sys/socket.h>
 
 extern int bubo_identity(unsigned char *, size_t);
 extern int bubo_lock(void);
-extern size_t bubo_discover(unsigned char *, size_t);
 
 static int rejected = -1;
-
-int __wrap_bind(int fd, const struct sockaddr *address, socklen_t len) {
-    (void)address;
-    (void)len;
-    rejected = fd;
-    errno = EADDRINUSE;
-    return -1;
-}
 
 int __wrap_flock(int fd, int operation) {
     (void)operation;
@@ -37,10 +26,6 @@ int main(void) {
     assert_closed();
 
     unsigned char out[32];
-    assert(bubo_discover(out, sizeof(out)) == 2 && !memcmp(out, "[]", 2));
-    assert_closed();
-    assert(!bubo_discover(out, 1));
-
     FILE *file = fopen("identity.pem", "w");
     assert(file && fputs("damaged", file) >= 0 && !fclose(file));
     assert(!bubo_identity(out, sizeof(out)));

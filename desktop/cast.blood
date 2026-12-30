@@ -37,7 +37,7 @@ priv fn sample(queue: std.sync.Mutex<Backlog>, wake: std.sync.Channel<u8>, msg: 
     if skipping { emit("{\"t\":\"slow\"}")? }
 }
 
-fn stream(control: Socket, queue: std.sync.Mutex<Backlog>, wake: std.sync.Channel<u8>) needs { Host } fails { Error } {
+fn stream(mut discovery: Discovery, control: Socket, queue: std.sync.Mutex<Backlog>, wake: std.sync.Channel<u8>) needs { Host } fails { Error } {
     let skipping = true
     let ping = std.perf.now_ns()
     let last = ping
@@ -74,11 +74,11 @@ fn stream(control: Socket, queue: std.sync.Mutex<Backlog>, wake: std.sync.Channe
                     send(control, "{\"t\":\"volume\",\"level\":${std.json.encode(level)}}")?
                 }
             }
-            if kind == "list" { emit(list()?)? }
+            if kind == "list" { emit(list(mut discovery)?)? }
             if kind == "pair" { emit("{\"t\":\"failed\",\"reason\":\"busy\"}")? }
             if kind == "forget" {
                 forget(field(msg,"id"))?
-                emit(list()?)?
+                emit(list(mut discovery)?)?
             }
         }
     }
@@ -91,7 +91,7 @@ fn supports(greeting: str, kind: str, mime: str) -> bool {
     codecs.contains(mime)
 }
 
-fn session(tv: Tv, name: str, spec: str, mut started: bool, mut last: u64) needs { Host } fails { Error } {
+fn session(mut discovery: Discovery, tv: Tv, name: str, spec: str, mut started: bool, mut last: u64) needs { Host } fails { Error } {
     let pin = std.enc.hex_decode_vec(tv.fingerprint) ?? fail .Identity
     if pin.len() != 32 { fail .Identity }
     let peer = Vec.filled<u8>(32, 0)
@@ -122,22 +122,22 @@ fn session(tv: Tv, name: str, spec: str, mut started: bool, mut last: u64) needs
     defer { last = std.perf.now_ns() }
     scope {
         let writer = fork { write_media(queue, wake, media) }
-        let result: Result<(), Error> = try stream(control, queue, wake)
+        let result: Result<(), Error> = try stream(mut discovery, control, queue, wake)
         stop_writer(queue, wake)
         std.tasks.Task.join_ok(move writer)
         if result is .Err(e) { fail e }
     }
 }
 
-fn cast(msg: str, name: str) needs { Host } fails { Error } {
+fn cast(mut discovery: Discovery, msg: str, name: str) needs { Host } fails { Error } {
     let id = field(msg, "tv")
     let spec = clean(msg) ?? { emit("{\"t\":\"stopped\",\"reason\":\"unsupported\"}")?; return }
     let started = false
     let last = 0u64
     loop {
-        let tv = find(id)?
+        let tv = find(mut discovery, id)?
         try {
-            session(tv, name, spec, mut started, mut last)?
+            session(mut discovery, tv, name, spec, mut started, mut last)?
             return
         } catch { Error.Lost | Error.Unreachable => { if !started { fail .Unreachable } }, _ => ? }
         let start = std.perf.now_ns()

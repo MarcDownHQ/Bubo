@@ -13,7 +13,7 @@ fn code(sender: [u8], tv: [u8], own: [u8], theirs: [u8]) -> str {
     text[1..7].clone()
 }
 
-fn wait_code(conn: Socket, expected: str) needs { Host } fails { Error } {
+fn wait_code(mut discovery: Discovery, conn: Socket, expected: str) needs { Host } fails { Error } {
     let tries = 0u64
     let start = std.perf.now_ns()
     emit("{\"t\":\"code\",\"again\":false}")?
@@ -24,7 +24,7 @@ fn wait_code(conn: Socket, expected: str) needs { Host } fails { Error } {
         let msg = receive()?
         let kind = field(msg, "t")
         if kind == "cancel" { fail .Cancelled }
-        if kind == "list" { emit(list()?)? }
+        if kind == "list" { emit(list(mut discovery)?)? }
         if kind != "code" { continue }
         if field(msg, "code") == expected { return }
         tries += 1
@@ -45,9 +45,9 @@ fn wait_reply(conn: Socket) -> str needs { Host } fails { Error } {
     fail .Timeout
 }
 
-fn pair(msg: str, sender: [u8], name: str) needs { Host } fails { Error } {
+fn pair(mut discovery: Discovery, msg: str, sender: [u8], name: str) needs { Host } fails { Error } {
     let addr = field(msg, "address")
-    if addr == "" { addr = address(discover(), field(msg, "id")) }
+    if addr == "" { addr = address(discover(mut discovery), field(msg, "id")) }
     if addr == "" { fail .Address }
     let fp = Vec.filled<u8>(32, 0)
     let conn = dial(addr, [], mut fp)?
@@ -67,7 +67,7 @@ fn pair(msg: str, sender: [u8], name: str) needs { Host } fails { Error } {
     if theirs.len() != 32 { fail .Protocol }
     let reveal = std.enc.base64_str(own, .Standard)
     send(conn, "{\"t\":\"reveal\",\"nonce\":\"$reveal\"}")?
-    wait_code(conn, code(sender, fp, own, theirs))?
+    wait_code(mut discovery, conn, code(sender, fp, own, theirs))?
     send(conn, "{\"t\":\"confirm\"}")?
     emit("{\"t\":\"confirm\"}")?
     let response = wait_reply(conn)?

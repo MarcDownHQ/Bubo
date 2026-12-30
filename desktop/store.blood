@@ -44,13 +44,6 @@ fn forget(id: str) needs { Native, std.sys.Fs } fails { Error } {
     }
 }
 
-fn discover() -> Vec<Sighting> needs { Native } {
-    let buf = std.bytes.Bytes.new()
-    buf.resize(131072, 0)
-    let n = Native.discover(mut buf.slice_mut(0, 131072))
-    std.json.decode_bytes(buf.view_range(0,n)) ?? Vec.new<Sighting>()
-}
-
 fn address(seen: Vec<Sighting>, id: str) -> str {
     for s in seen {
         if s.id == id { return s.address.clone() }
@@ -58,14 +51,14 @@ fn address(seen: Vec<Sighting>, id: str) -> str {
     ""
 }
 
-fn find(id: str) -> Tv needs { Native, std.sys.Fs } fails { Error } {
+fn find(mut discovery: Discovery, id: str) -> Tv needs { std.sys.Net, std.os.Libc, std.sys.Fs } fails { Error } {
     if id.len() != 16 { fail .Unpaired }
     let all = saved()?
     for fp in all.keys_view() {
         if fp.len() == 64 && fp.starts_with(id) {
             let tv = all.get(fp) ?? fail .Unpaired
             if tv.fingerprint != fp { fail .Identity }
-            let addr = address(discover(), id)
+            let addr = address(discover(mut discovery), id)
             if addr != "" { tv.address = addr }
             return tv
         }
@@ -73,9 +66,9 @@ fn find(id: str) -> Tv needs { Native, std.sys.Fs } fails { Error } {
     fail .Unpaired
 }
 
-fn list() -> str needs { Native, std.sys.Fs } fails { Error } {
+fn list(mut discovery: Discovery) -> str needs { std.sys.Net, std.os.Libc, std.sys.Fs } fails { Error } {
     let all = saved()?
-    let seen = discover()
+    let seen = discover(mut discovery)
     let entries = Vec.new<Entry>()
     let paired = Set.new<str>()
     for fp in all.keys_view() {
