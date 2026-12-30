@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="Element Lab Subject" android:allowBackup="false"
+    <application android:label="Bubo Test Subject" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name="lab.Subject" android:exported="true" android:launchMode="singleTask"
+        <activity android:name="fixture.Subject" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -11,7 +11,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="elementlab"/>
+                <data android:scheme="bubotest"/>
             </intent-filter>
         </activity>
     </application>

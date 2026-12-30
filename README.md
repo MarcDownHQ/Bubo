@@ -66,4 +66,4 @@ Stop the old apps before opening the new ones. Pair your senders with the new TV
 
 For future updates, keep the same app ID and signing key. The build uses your debug key unless you set `BUBO_KEYSTORE`, `BUBO_KEYSTORE_PASSWORD`, `BUBO_KEY_ALIAS` and `BUBO_KEY_PASSWORD`.
 
-[Protocol](docs/PROTOCOL.md) · [Security and privacy](docs/SECURITY.md) · [Design decisions](docs/DECISIONS.md) · [Experiments](lab/README.md) · [MIT licence](LICENSE)
+[Protocol](docs/PROTOCOL.md) · [Security and privacy](docs/SECURITY.md) · [Design decisions](docs/DECISIONS.md) · [MIT licence](LICENSE)

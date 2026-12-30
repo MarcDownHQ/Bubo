@@ -1,4 +1,4 @@
-package lab;
+package fixture;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -25,7 +25,7 @@ public final class Subject extends Activity {
     }
 
     private void apply(Intent intent) {
-        Uri mode = intent.getData() == null ? Uri.parse("elementlab://subject") : intent.getData();
+        Uri mode = intent.getData() == null ? Uri.parse("bubotest://subject") : intent.getData();
         View view = new View(this);
         view.setBackgroundColor(Color.MAGENTA);
         setContentView(view);

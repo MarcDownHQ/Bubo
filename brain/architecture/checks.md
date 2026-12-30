@@ -47,7 +47,7 @@ Chromium and Wasm integration tests check behavior separately. Their execution
 does not contribute line hits to Vitest or the Wasm provider report.
 
 The inventory starts from Git, including unfamiliar source types, executable
-scripts and Gradle files. Test infrastructure includes the feasibility lab,
+scripts and Gradle files. Test infrastructure includes
 test harnesses and repository checks. Static assets, declarations, dependency
 manifests and documentation have no executable lines.
 

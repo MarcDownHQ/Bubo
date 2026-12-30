@@ -1,7 +1,0 @@
-<network-security-config>
-    <base-config cleartextTrafficPermitted="false">
-        <trust-anchors>
-            <certificates src="@raw/host"/>
-        </trust-anchors>
-    </base-config>
-</network-security-config>
