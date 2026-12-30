@@ -23,7 +23,7 @@ compares extension startup and settings screenshots when the popup workload
 or its inputs change.
 
 Use Linux with a full Git checkout, mise, rustup, Android SDK 36 with build
-tools 36.0.0, GCC with gcov, binutils, CMake, pkg-config, OpenSSL and json-c headers,
+tools 36.0.0, GCC with gcov, binutils, CMake, pkg-config, OpenSSL headers,
 FFmpeg with libx264, libopus and AAC, ffprobe, zip, iproute2 and user and network namespaces. Set
 `ANDROID_HOME` to the SDK root. Install the [pinned tools](../mise.toml)
 with `mise install` after reviewing the configuration. The Rust toolchain file
