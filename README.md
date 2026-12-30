@@ -14,7 +14,7 @@ See [Continuous integration](test/README.md#continuous-integration) for the auto
 
 ## Set up Bubo
 
-Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.25, a C compiler, OpenSSL 3 or later, json-c, Node.js 26, pnpm 10.33.0 and `zip`. Install development headers for OpenSSL and json-c. The build runs the tests and writes the apps, Linux helper, extension archive and checksums to `dist/`.
+Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.28, a C compiler, OpenSSL 3 or later, json-c, Node.js 26, pnpm 10.33.0 and `zip`. Install development headers for OpenSSL and json-c. The build runs the tests and writes the apps, Linux helper, extension archive and checksums to `dist/`.
 
 **Upgrading to v2?** Update the TV, senders and any Nightglass receivers together. They use `_bubo._tcp` for discovery and a new pairing label. On desktop, rerun `./dist/bubo-bridge install`, reload the extension and pair your TVs again. If Android installs a second copy, see [Switching Android apps](#switching-android-apps).
 

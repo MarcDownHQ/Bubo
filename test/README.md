@@ -3,7 +3,7 @@
 | What | Command | Needs |
 |---|---|---|
 | Protocol, pairing and TV timing | `cd android && ./gradlew :core:testDebugUnitTest :phone:testDebugUnitTest :tv:testDebugUnitTest` | JDK 21, Android SDK |
-| Helper unit tests | `cd desktop && blood test` | Blood 0.0.25 and the native dependencies in the main README |
+| Helper unit tests | `cd desktop && blood test` | Blood 0.0.28 and the native dependencies in the main README |
 | Pairing and dual TCP | `node bridge.cjs` | A built helper and OpenSSL CLI |
 | Discovery | `node discovery.cjs` | A built helper, Linux user/network namespaces and iproute2 |
 | Real extension and helper against a test TV | `node browser.cjs /usr/bin/brave` | The files from `./fixtures.sh`, ffmpeg, openssl, the helper in `dist/` and `extension/.output/chrome-mv3/` from `./build.sh` |
