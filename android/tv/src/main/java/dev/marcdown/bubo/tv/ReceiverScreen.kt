@@ -113,7 +113,8 @@ private fun Action(label: Int, click: () -> Unit, modifier: Modifier = Modifier,
     val shape = if (pairing) RoundedCornerShape(8.dp) else CircleShape
     Button(
         onClick = click,
-        modifier = modifier.heightIn(min = 52.dp).widthIn(min = 142.dp),
+        modifier = modifier,
+        contentPadding = PaddingValues(0.dp),
         enabled = enabled,
         shape = ButtonDefaults.shape(shape = shape, focusedShape = shape, pressedShape = shape),
         colors = ButtonDefaults.colors(
@@ -122,6 +123,11 @@ private fun Action(label: Int, click: () -> Unit, modifier: Modifier = Modifier,
             focusedContentColor = if (pairing) Radio else Indigo
         )
     ) {
-        Text(stringResource(label), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Box(
+            Modifier.sizeIn(minWidth = 142.dp, minHeight = 52.dp).padding(ButtonDefaults.ContentPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(stringResource(label), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        }
     }
 }

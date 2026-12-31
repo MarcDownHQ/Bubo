@@ -16,6 +16,13 @@ import org.robolectric.annotation.Config
 class ReceiverScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    private fun assertCentered(label: String) {
+        val button = compose.onNodeWithText(label).fetchSemanticsNode().boundsInRoot
+        val text = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(button.center.x, text.center.x, 1f)
+        assertEquals(button.center.y, text.center.y, 1f)
+    }
+
     @Test fun theRemoteReachesBothIdleActions() {
         var devices = 0
         var toggles = 0
@@ -24,6 +31,8 @@ class ReceiverScreenTest {
                 { devices++ }, { toggles++ }, {})
         }
         compose.onNodeWithText("192.168.1.20").assertIsDisplayed()
+        assertCentered("Paired devices")
+        assertCentered("Auto-open off")
         compose.onNodeWithText("Paired devices").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionCenter)
             pressKey(Key.DirectionRight)
@@ -46,6 +55,8 @@ class ReceiverScreenTest {
         compose.onNodeWithText("042 318").assertIsDisplayed()
         compose.onNodeWithText("Refuse").assertIsFocused()
         compose.onNodeWithText("Allow").assertIsNotEnabled()
+        assertCentered("Refuse")
+        assertCentered("Allow")
         request = request.copy(matches = true, enabled = true)
         compose.onNodeWithText("Allow").assertIsEnabled()
         compose.onNodeWithText("Refuse").assertIsFocused()

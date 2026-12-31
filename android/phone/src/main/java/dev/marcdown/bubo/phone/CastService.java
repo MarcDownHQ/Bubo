@@ -29,7 +29,7 @@ import org.json.JSONObject;
 /** Keeps a cast, and the connection browsers use, alive while the app is in the background. */
 public final class CastService extends Service {
     static final String FILE = "file", SHARE = "share", STOP = "stop", BROWSER = "browser";
-    static final String TV = "tv", UID = "uid", CONSENT = "consent";
+    static final String TV = "tv", UID = "uid", CONSENT = "consent", LANDSCAPE = "landscape";
     private static final int ONGOING = 1, ASK = 2;
     private static final long LONGEST_MS = 12 * 3_600_000L;
 
@@ -59,6 +59,7 @@ public final class CastService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        LandscapeLock.restore(this);
         running = this;
         NotificationManager notifications = getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(new NotificationChannel("active", getString(R.string.channel_active), NotificationManager.IMPORTANCE_LOW));
@@ -131,7 +132,8 @@ public final class CastService extends Service {
         int uid = intent.getIntExtra(UID, -1);
         if (peer == null || uid < 0) return;
         begin(peer, new AppSource(this, getSystemService(MediaProjectionManager.class)
-            .getMediaProjection(Activity.RESULT_OK, consent(intent)), uid, () -> { if (cast != null) cast.end("sharing"); }), null, null);
+            .getMediaProjection(Activity.RESULT_OK, consent(intent)), uid, intent.getBooleanExtra(LANDSCAPE, false),
+            () -> { if (cast != null) cast.end("sharing"); }), null, null);
     }
 
     @SuppressWarnings("deprecation")
