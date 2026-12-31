@@ -6,7 +6,8 @@ Architecture and feature pages end with the files behind them.
 
 > **Bubo** plays the one video, file or app you pick on your own Android TV,
 > over your own network. A sender (phone app, or browser extension plus a local
-> helper) pairs with a receiver (TV app, or the Nightglass companion).
+> helper) pairs with the TV app. A TV with Nightglass instead can fetch casts from
+> the phone.
 
 ## How to use this
 
@@ -40,7 +41,7 @@ Architecture and feature pages end with the files behind them.
 | [desktop-bridge.md](architecture/desktop-bridge.md) | The Blood helper, its loop, discovery and remaining C. |
 | [phone.md](architecture/phone.md) | The foreground service, its sources and the browser bridge. |
 | [tv.md](architecture/tv.md) | Sessions, admission, the ExoPlayer feed and pacing. |
-| [nightglass.md](architecture/nightglass.md) | The Rust companion and the Wasm provider. |
+| [nightglass.md](architecture/nightglass.md) | Casting to Nightglass on a TV, and Nightglass channels to Bubo TV. |
 | [checks.md](architecture/checks.md) | CI, the local gate, test isolation and coverage. |
 
 ## Features (the what) - [features/index.md](features/index.md)

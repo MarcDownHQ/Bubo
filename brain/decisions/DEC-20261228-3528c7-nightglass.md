@@ -2,7 +2,7 @@
 
 **Kind** ADR
 
-**Status** active
+**Status** superseded
 
 **Who** Arzaroth authored the implementation in the cited history. The original decision maker is unrecorded.
 

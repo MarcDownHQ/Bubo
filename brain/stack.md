@@ -5,7 +5,7 @@
 | Phone and TV apps | Java 17 for protocol and media, Kotlin with Compose for screens | Media3 ExoPlayer and Conscrypt (TV), Java-WebSocket (phone) | [phone](../android/phone/build.gradle), [TV](../android/tv/build.gradle), [plugins](../android/build.gradle) |
 | Browser extension | TypeScript, Svelte | WXT, UnoCSS, Vitest | [package.json](../extension/package.json) and its lockfile |
 | Desktop bridge | Blood, with a small C adapter | OpenSSL from the system | [package.blood](../desktop/package.blood), [mise.toml](../mise.toml) |
-| Nightglass companion | Rust | openssl, mdns-sd, an installed FFmpeg for sending | [Cargo.toml](../nightglass/companion/Cargo.toml) |
+| Nightglass companion | Rust | base64, serde_json, an installed FFmpeg | [Cargo.toml](../nightglass/companion/Cargo.toml) |
 | Nightglass provider | Rust to `wasm32-wasip2` | The Nightglass plugin contract | [Cargo.toml](../nightglass/plugin/Cargo.toml) |
 | Coverage policy and integration tests | Node, with short shell scripts | Playwright, saxes | [package.json](../test/package.json) |
 

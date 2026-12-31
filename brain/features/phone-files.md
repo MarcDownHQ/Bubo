@@ -17,8 +17,10 @@ time. After a short network loss, playback resumes from the last position.
 | `protected` | The file carries DRM data |
 
 A file with samples above 8 MiB, or with encrypted samples, stops the cast.
-Subtitles and additional audio tracks are not sent. Nightglass receivers do not
-accept files.
+Subtitles and additional audio tracks are not sent.
+
+For [Nightglass on a TV](../architecture/nightglass.md#why-the-phone-plays-the-cast-itself)
+the phone plays and re-encodes the file instead, so the phone must support its codecs.
 
 ## Sources
 

@@ -10,19 +10,23 @@
       +--(Linux: native messaging)--> bubo-bridge -- control + media ----+
                                           ^                              |
                                           |                              v
- Nightglass --relay--> bubo-nightglass cast          bubo-nightglass receive --> Nightglass
+ Nightglass on Linux --relay--> bubo-nightglass cast                  Bubo TV app
+
+ Phone app -- HLS, fetched by the plugin --> Nightglass on a TV without Bubo TV
 ```
 
 ## Two contracts
 
 1. **Bubo protocol 2** runs between a sender and a receiver over the network.
-   It is specified in [PROTOCOL.md](../../docs/PROTOCOL.md) and implemented four
-   times: Java for both Android apps, Blood with C in the desktop bridge, Rust in the
-   Nightglass receiver, and JavaScript in the test TV. A protocol change has to
-   reach all four.
+   It is specified in [PROTOCOL.md](../../docs/PROTOCOL.md) and implemented three
+   times: Java for both Android apps, Blood with C in the desktop bridge, and
+   JavaScript in the test TV. A protocol change has to reach all three.
 2. **The local bridge protocol 1** runs between the extension and the process
    that owns the network connection: native messaging on Linux, a WebSocket on
    Android. `bubo-nightglass cast` speaks it too, acting as the extension.
+
+[Nightglass on a TV](nightglass.md#phone-to-nightglass) uses neither. It fetches an
+ordinary HLS stream from the phone.
 
 The local version stayed at 1 when the network protocol moved to 2, so the two
 numbers are unrelated.
@@ -48,7 +52,7 @@ holds the Flight artwork. `player` turns received samples into picture and sound
 
 - [Android link](../../android/core/src/main/java/dev/marcdown/bubo/core/Link.java)
 - [Desktop session](../../desktop/cast.blood)
-- [Nightglass receiver](../../nightglass/companion/src/receiver.rs)
+- [Phone server for Nightglass](../../android/phone/src/main/java/dev/marcdown/bubo/phone/Nightglass.java)
 - [Extension channel](../../extension/lib/companion.ts)
 - [Test TV](../../test/tv.cjs)
 - [Android modules](../../android/settings.gradle)

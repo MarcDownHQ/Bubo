@@ -20,10 +20,12 @@ Encoded picture and sound of the one source you picked, its size and format, the
 | A web page starts a cast | The toolbar can cast directly to the chosen TV. On a website, casting needs a real tap in the extension panel after the browser has confirmed for 0.3 s that the panel is fully visible. Scripted taps, and taps on a hidden or covered panel, do nothing. |
 | Another app on the phone uses the browser connection | Mutual proof of the linked key |
 | Hostile data at the TV | Sizes and nesting are checked before parsing. At most 12 connections, four per address. A stranger has 10 s in total to start pairing, and never blocks a paired device. Media goes to Android's own decoders, which are sandboxed by the system. |
+| Someone on the network opens a cast meant for Nightglass | They need the eight-digit code, and ten wrong codes block it until the next cast. After that the address holds a random 256-bit value. The phone answers local addresses only, and only during a cast. |
 | Protected video | Refused before capture, and stopped if protection starts later. No workaround is attempted. |
 
 ## Known limits
 
+- A cast to [Nightglass on a TV](../nightglass/README.md) is not encrypted, and neither is the code. Someone who can record your network traffic can see both. Casts to Bubo TV are always encrypted.
 - A page can draw around the panel to mislead you. The worst result is that this page's own video plays on your paired TV.
 - With "Show Cast on videos" on, the page can tell that the extension is installed.
 - Android's own dialog also offers "Share entire screen". Bubo asks you to pick one app, but Android gives it no reliable way to tell which one you chose.

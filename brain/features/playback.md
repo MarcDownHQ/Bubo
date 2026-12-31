@@ -2,6 +2,8 @@
 
 ## TV remote
 
+These keys work in Bubo TV. Nightglass keeps its own keys to itself.
+
 | Key | Browser video | Phone file | Shared app, Nightglass channel |
 |---|---|---|---|
 | OK, play, pause | Plays or pauses the page | Plays or pauses | Nothing |
@@ -35,7 +37,7 @@ extension each translate them.
 | `busy` | Another device is casting or pairing, or this phone already is |
 | `closed` | The TV app is not open and Auto-open is off |
 | `unreachable` | No answer at the TV's address |
-| `lost` | The connection dropped and did not come back |
+| `lost` | The connection dropped and did not come back, or nobody watched in Nightglass for 5 minutes |
 | `identity` | A different certificate answered |
 | `unpaired` | The TV does not know this device |
 | `unsupported` | The TV cannot decode a track |
