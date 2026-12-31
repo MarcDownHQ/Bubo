@@ -14,7 +14,7 @@
 
 **Where** `.betterleaksignore` `test/tv.cjs` `test/hostile.cjs`
 
-**Tests** `mise-tasks/audit` `nightglass/test/test_protocol.py` `test/bridge.cjs` scan history, reject the invalid relay address and check pairing with the test TV.
+**Tests** `mise-tasks/audit` `nightglass/test/sender.rs` `test/bridge.cjs` scan history, reject the invalid relay address and check pairing with the test TV.
 
 **Evidence** OpenSSL parsed all three historical values as public keys with the same digest. The ignore file lists the exact commits, paths, rules and lines.
 

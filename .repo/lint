@@ -5,6 +5,7 @@ unset RUSTUP_TOOLCHAIN
 (cd desktop && blood check && blood lint)
 pnpm --dir extension install --frozen-lockfile
 pnpm --dir extension check
-for file in test/*.cjs; do node --check "$file"; done
-uvx --from ruff==0.14.10 ruff check nightglass test/coverage
+for file in test/*.cjs nightglass/test/*.cjs; do node --check "$file"; done
+uvx --from ruff==0.14.10 ruff check test/coverage
+cargo fmt --manifest-path nightglass/companion/Cargo.toml --check
 cargo fmt --manifest-path nightglass/plugin/Cargo.toml --check

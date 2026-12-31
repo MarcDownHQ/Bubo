@@ -6,8 +6,11 @@ phone. App sharing uses Android consent and filters playback audio by UID.
 The optional landscape lock temporarily changes phone rotation. An app can
 still require portrait.
 
-A Nightglass sender supplies a local channel relay. The receiver plugin offers
-a single live channel with sharing disabled so it cannot be cast again.
+Nightglass supplies a loopback relay to the native Rust companion over stdin.
+The companion passes that address to FFmpeg on stdin and sends the encoded
+tracks through the Blood bridge. In the other direction the companion accepts
+paired casts and serves Matroska on loopback with a receiver key. The Wasm
+plugin offers one live channel with sharing disabled so it cannot be cast again.
 See [capture limitations](../../docs/SECURITY.md) and [Nightglass setup](../../nightglass/README.md).
 
 The browser tests use simulated devices and real Chromium interactions.
@@ -19,5 +22,7 @@ tests supply the receiver status response without opening a network socket.
 - [Browser capture](../../extension/lib/capture.ts)
 - [App source](../../android/phone/src/main/java/dev/marcdown/bubo/phone/AppSource.java)
 - [File source](../../android/phone/src/main/java/dev/marcdown/bubo/phone/FileSource.java)
+- [Nightglass companion](../../nightglass/companion/src/main.rs)
+- [Nightglass integration test](../../nightglass/test/roundtrip.cjs)
 - [Nightglass plugin](../../nightglass/plugin/src/lib.rs)
 - [Catalog and receiver key tests](../../nightglass/test/catalog.rs)
