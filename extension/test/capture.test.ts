@@ -67,7 +67,7 @@ function fixture(hasPicture = true, hasAudio = true) {
     getTracks: () => [...stream.getVideoTracks(), ...stream.getAudioTracks()],
   }
   const element = { paused: false, videoWidth: 3840, videoHeight: 2160, captureStream: vi.fn(() => stream) }
-  const start = () => capture.start(element as unknown as HTMLVideoElement, output)
+  const start = (steady?: boolean) => capture.start(element as unknown as HTMLVideoElement, output, steady)
   return { element, video, voice, output, start, supported, get pictures() { return pictures }, get voices() { return voices } }
 }
 
@@ -198,4 +198,41 @@ it('reports a format error if a resized frame has no supported encoder', async (
   await f.video.push(frame)
   expect(frame.close).toHaveBeenCalledOnce()
   expect(f.output.fail).toHaveBeenCalledExactlyOnceWith('encoder')
+})
+
+it('keeps a steady picture through pauses and new sizes, and scales the sound', async () => {
+  const f = fixture()
+  const drawImage = vi.fn(), clearRect = vi.fn()
+  vi.stubGlobal('OffscreenCanvas', class {
+    getContext = () => ({ canvas: this, drawImage, clearRect })
+  })
+  const session = await f.start(true)
+  const { pictures, video, voices, voice } = f
+  session.fill()
+  expect(pictures.encode).not.toHaveBeenCalled()
+  await video.push(picture())
+  expect(session.now()).toBe(120000)
+  session.hold(true)
+  vi.mocked(performance.now).mockReturnValue(320)
+  session.fill()
+  expect(pictures.encode).toHaveBeenLastCalledWith(expect.any(Frame), { keyFrame: true })
+  expect(session.now()).toBe(320000)
+  session.fill()
+  expect(session.now()).toBe(320001)
+  pictures.encodeQueueSize = 3
+  session.fill()
+  expect(pictures.encode).toHaveBeenCalledTimes(3)
+  pictures.encodeQueueSize = 0
+  session.hold(false)
+  await video.push(picture(1000, 1000, 1000))
+  expect(session.now()).toBe(320002)
+  expect(drawImage).toHaveBeenCalledWith(expect.anything(), 420, 0, 1080, 1080)
+  expect(pictures.configure).toHaveBeenCalledOnce()
+  await voice.push(audio(0, [[1], [-.5]]))
+  session.volume(.5)
+  await voice.push(audio(1000, [[1], [-.5]]))
+  expect(voices.encode.mock.calls.map(([mix]) => [...mix.data])).toEqual([[1, -.5], [.5, -.25]])
+  session.stop()
+  session.fill()
+  expect(pictures.encode).toHaveBeenCalledTimes(4)
 })

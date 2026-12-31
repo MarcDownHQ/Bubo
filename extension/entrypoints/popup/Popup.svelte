@@ -17,6 +17,7 @@
   let allowSites = $state(false)
   let missing = $state(false)
   let phone = $state(false)
+  let desktop = $state(false)
   let linking = $state(false)
   let phoneCode = $state('')
   let address = $state('')
@@ -25,6 +26,7 @@
   let code = $state('')
   let promptCode = $state(false)
   let input = $state<HTMLInputElement>()
+  let nightglass = $state<{ addresses: string[]; code: string }>()
   let target = $state.raw<chrome.scripting.InjectionTarget>()
 
   function connect() {
@@ -38,6 +40,9 @@
       case 'tvs':
         tvs = body.tvs
         phone = missing = false
+        break
+      case 'nightglass':
+        nightglass = body
         break
       case 'code':
         code = ''
@@ -144,6 +149,7 @@
     void chrome.storage.local.get('lastTv').then(data => saved = typeof data.lastTv === 'string' ? data.lastTv : '')
     void chrome.permissions.contains(everywhere).then(value => allowSites = value)
     void findVideo().catch(() => {})
+    void (async () => { desktop = !await android() })()
     return () => port.disconnect()
   })
 </script>
@@ -244,5 +250,21 @@
         <div class="row"><input id="address" bind:value={address} autocomplete="off" placeholder="192.168.1.20" required><button>Add</button></div>
       </form>
     </details>
+    {#if desktop}
+      <details ontoggle={event => { if (event.currentTarget.open) port.postMessage({ t: 'nightglass' }) }}>
+        <summary><span class="row"><Plus size={19} />Use Nightglass on a TV</span></summary>
+        <div class="stack" id="nightglass">
+          <p>For a TV that has Nightglass but not Bubo TV.</p>
+          {#if nightglass}
+            <p>1. Download bubo.wasm from the Bubo release page. In Nightglass on the TV, open Sources, Plugins, and add it.</p>
+            <p>2. Add a Bubo source with this address and code:</p>
+            <p>Address <strong>{nightglass.addresses.join(' or ') || 'Connect to a network first'}</strong></p>
+            <p>Code <strong>{nightglass.code.slice(0, 4)} {nightglass.code.slice(4)}</strong></p>
+            <p>3. Choose Nightglass here and cast. Then open the Bubo Cast channel on the TV.</p>
+            <p>If the TV cannot connect, allow TCP port 46984 in this computer’s firewall.</p>
+          {/if}
+        </div>
+      </details>
+    {/if}
   {/if}
 </div>

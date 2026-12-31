@@ -121,3 +121,17 @@ it('registers website scripts only with permission and removes stale registratio
   await runtime.onMessage.emit({ open: 'settings' }, { id: 'bubo' })
   expect(runtime.openOptionsPage).toHaveBeenCalledOnce()
 })
+
+it('shows the Nightglass code only to the page that asked for it', async () => {
+  const { attach, helper, reply } = await background()
+  const page = await attach()
+  const popup = await attach(port('chrome-extension://bubo/popup.html'))
+  await page.onMessage.emit({ t: 'nightglass' })
+  expect(helper.send).not.toHaveBeenCalled()
+  await popup.onMessage.emit({ t: 'nightglass' })
+  expect(helper.send).toHaveBeenCalledWith({ t: 'nightglass' })
+  const answer = { t: 'nightglass', addresses: ['192.168.1.5'], code: '12345678' } as const
+  reply({ ...answer, addresses: [...answer.addresses] })
+  expect(popup.postMessage).toHaveBeenCalledWith(answer)
+  expect(page.postMessage).not.toHaveBeenCalled()
+})

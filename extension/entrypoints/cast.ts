@@ -1,7 +1,7 @@
 import { mount, unmount } from 'svelte'
 import { capture as source } from '../lib/capture'
 import { words } from '../lib/words'
-import type { Tv, Request, Reply } from '../lib/messages'
+import { NIGHTGLASS, type Tv, type Request, type Reply } from '../lib/messages'
 import Panel, { type Action, type Model } from '../lib/Panel.svelte'
 import css from '../lib/panel.css?inline'
 
@@ -117,6 +117,7 @@ export default defineUnlistedScript(() => {
   async function cast(video: HTMLVideoElement, tv: Tv) {
     if (active) return
     active = true
+    const steady = tv.id === NIGHTGLASS
     const link = port()
     const muted = video.muted
     let capture: Awaited<ReturnType<typeof source.start>> | undefined
@@ -158,7 +159,7 @@ export default defineUnlistedScript(() => {
         heading:tv.name,
         text:ready ? 'Playing on the TV' : 'Connecting',
         stop:leave,
-        volume:ready ? level => say({t:'volume', level}) : undefined,
+        volume:ready ? level => { if (steady) capture?.volume(level); say({t:'volume', level}) } : undefined,
         interacted:ready ? later : undefined,
         actions:[]
       })
@@ -180,14 +181,15 @@ export default defineUnlistedScript(() => {
           show()
           break
         case 'keyframe': capture.keyframe(); break
+        case 'fill': capture.fill(); break
         case 'slow':
           stale = performance.now()
           capture.quality(false)
           break
         case 'state': {
           const late = (capture.now() - body.position) / 1e6
-          const text = body.state === 'paused' ? 'Paused' : body.state === 'buffering' ? 'Loading'
-            : late >= 0 && late < 60 ? `Playing, ${late.toFixed(1)} s behind this screen` : 'Playing'
+          const text = body.state === 'waiting' ? 'Open the Bubo Cast channel in Nightglass on the TV.' : body.state === 'paused' ? 'Paused' : body.state === 'buffering' ? 'Loading'
+            : !steady && late >= 0 && late < 60 ? `Playing, ${late.toFixed(1)} s behind this screen` : 'Playing'
           display.update(text, body.volume)
           globalThis.buboCastState = JSON.stringify({...body, late, ...capture.stats})
           if (performance.now() - stale > BETTER_AFTER) {
@@ -206,7 +208,7 @@ export default defineUnlistedScript(() => {
     addEventListener('pagehide', leave)
     try {
       capture = await source.start(video, {
-        send:(t, k, p, bytes) => ready && say({t, k, p, d:encode(bytes)}), fail:finish})
+        send:(t, k, p, bytes) => ready && say({t, k, p, d:encode(bytes)}), fail:finish}, steady)
       if (finished) return capture.stop()
       for (const [name, run] of Object.entries(listeners)) video.addEventListener(name, run)
       say({t:'start', tv:tv.id, spec:capture.spec})

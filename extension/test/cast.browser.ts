@@ -15,7 +15,7 @@ const panel = () => document.querySelector<HTMLElement>('bubo-panel')!
 const content = () => rootFor.get(panel())!
 const status = () => content().querySelector('[role=status]')?.textContent
 const capture = {
-  keyframe: vi.fn(), quality: vi.fn(), hold: vi.fn(), stop: vi.fn(), now: () => 10e6,
+  keyframe: vi.fn(), fill: vi.fn(), volume: vi.fn(), quality: vi.fn(), hold: vi.fn(), stop: vi.fn(), now: () => 10e6,
   stats: { captured: 20, skipped: 1 }, spec: { video: { width: 720, height: 480 } },
 }
 
@@ -164,7 +164,7 @@ it('casts only after choosing a paired TV and only forwards frames when ready', 
   await click(tv.name)
   const link = current()
   expect(picker.disconnect).toHaveBeenCalledOnce()
-  expect(start).toHaveBeenCalledWith(source, expect.any(Object))
+  expect(start).toHaveBeenCalledWith(source, expect.any(Object), false)
   expect(link.postMessage).toHaveBeenCalledWith({ t: 'start', tv: tv.id, spec: capture.spec })
   expect(status()).toBe('Connecting')
   const { send } = start.mock.calls[0]![1]
@@ -316,4 +316,22 @@ it('stops immediately on a replacement source and allows the last second of medi
   expect(current().disconnect).toHaveBeenCalledOnce()
   vi.useRealTimers()
   await click('Close')
+})
+
+it('keeps a Nightglass cast steady and explains what to open', async () => {
+  const element = video(800, 600)
+  expect(buboCast!(element, undefined, { ...tv, id: 'nightglass', name: 'Nightglass' })).toBe(true)
+  await vi.waitFor(() => expect(current().postMessage).toHaveBeenCalledWith(expect.objectContaining({ t: 'start', tv: 'nightglass' })))
+  expect(start).toHaveBeenLastCalledWith(element, expect.anything(), true)
+  await current().onMessage.emit({ t: 'ready' })
+  await current().onMessage.emit({ t: 'fill' })
+  expect(capture.fill).toHaveBeenCalledOnce()
+  await current().onMessage.emit({ t: 'state', state: 'waiting', volume: 1, position: 0 })
+  await tick()
+  expect(status()).toBe('Open the Bubo Cast channel in Nightglass on the TV.')
+  await current().onMessage.emit({ t: 'state', state: 'playing', volume: 1, position: 0 })
+  await tick()
+  expect(status()).toBe('Playing')
+  await click('volume')
+  expect(capture.volume).toHaveBeenCalled()
 })

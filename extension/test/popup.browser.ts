@@ -183,3 +183,24 @@ it('boots the toolbar, picks the largest frame and closes only on successful cas
   await vi.waitFor(() => expect(close).toHaveBeenCalledOnce())
   main.remove()
 })
+
+it('explains Nightglass on a computer only', async () => {
+  const { bridge } = await popup()
+  await vi.waitFor(() => expect(el('#nightglass')).toBeTruthy())
+  const details = el('#nightglass').closest('details')!
+  details.open = true
+  await vi.waitFor(() => expect(bridge.postMessage).toHaveBeenLastCalledWith({ t: 'nightglass' }))
+  await bridge.onMessage.emit({ t: 'nightglass', addresses: [], code: '12345678' })
+  expect(text()).toContain('Connect to a network first')
+  await bridge.onMessage.emit({ t: 'nightglass', addresses: ['192.168.1.5', '10.0.0.5'], code: '12345678' })
+  expect(text()).toContain('192.168.1.5 or 10.0.0.5')
+  expect(text()).toContain('1234 5678')
+  details.open = false
+  await tick()
+  await unmount(component!)
+  android.mockResolvedValue(true)
+  component = mount(Popup, { target: document.body })
+  await tick()
+  await tick()
+  expect(el('#nightglass')).toBeNull()
+})
