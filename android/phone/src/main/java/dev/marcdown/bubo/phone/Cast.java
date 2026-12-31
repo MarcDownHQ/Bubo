@@ -86,6 +86,8 @@ final class Cast implements Link.Events {
         if (browser != null) browser.send(dev.marcdown.bubo.core.Wire.message("slow"));
     }
 
+    @Override public void volume(double level) { if (source != null) source.volume(level); }
+
     @Override public void stopped(String why) {
         if (source != null) source.close();
         String shown = reason != null ? reason : why;

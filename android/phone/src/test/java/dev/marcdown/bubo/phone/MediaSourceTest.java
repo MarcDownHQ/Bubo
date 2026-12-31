@@ -106,6 +106,8 @@ public class MediaSourceTest {
             verify(display).setSurface(null);
             verify(display).setSurface(surface);
             assertEquals(0, manager.getStreamVolume(AudioManager.STREAM_MUSIC));
+            source.volume(.5);
+            source.restart(0);
             source.slow();
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(15000, TimeUnit.MILLISECONDS);
             verify(video).setParameters(argThat(b -> b.getInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE) == 4_800_000));
@@ -123,6 +125,18 @@ public class MediaSourceTest {
         verify(video).release();
         verify(record).release();
         verify(display).release();
+    }
+
+    @Test
+    public void volumeScalesTheSound() {
+        ByteBuffer pcm = ByteBuffer.allocate(6).order(java.nio.ByteOrder.nativeOrder());
+        pcm.asShortBuffer().put(new short[] {1000, -400, 80});
+        AudioEncoder.scale(pcm, 4, 1);
+        assertEquals(1000, pcm.getShort(0));
+        AudioEncoder.scale(pcm, 4, .25f);
+        assertEquals(250, pcm.getShort(0));
+        assertEquals(-100, pcm.getShort(2));
+        assertEquals("only what was read is changed", 80, pcm.getShort(4));
     }
 
     @Test

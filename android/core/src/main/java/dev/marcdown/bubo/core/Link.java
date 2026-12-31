@@ -29,6 +29,8 @@ public final class Link implements Outlet {
         void message(JSONObject message);
         void restart(long pts);
         void slow();
+        /** Asks for a volume when only the sender can apply it. */
+        default void volume(double level) {}
         void stopped(String reason);
     }
 

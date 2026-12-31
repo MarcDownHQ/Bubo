@@ -24,7 +24,7 @@ final class AppSource implements Source {
     private static final String TAG = "Bubo";
     private static final int MOST_BITS = 8_000_000;
     /** The encoder drops frames that come early, so a limit of 30 would thin out a 30 fps app. */
-    private static final int MOST_FPS = 30;
+    private static final int MOST_FPS = 40;
     private static final long DRIFT_US = 100_000;
 
     private final Context context;
@@ -129,6 +129,7 @@ final class AppSource implements Source {
 
     @Override public synchronized void slow() { if (video != null) video.slow(); }
 
+    @Override public synchronized void volume(double level) { if (audio != null) audio.volume = (float) level; }
 
     @Override public synchronized void close() {
         if (!running) return;
