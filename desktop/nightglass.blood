@@ -1,0 +1,204 @@
+namespace bridge
+
+const NIGHTGLASS: str = "nightglass"
+const WATCHED_NS: u64 = 5000000000
+const ABANDONED_NS: u64 = 300000000000
+
+/// Nightglass reconnects to the same address without asking the plugin, so the path outlives a cast.
+@derive(std.Json)
+struct Door { code: str, path: str }
+
+fn door() -> Option<Door> needs { std.sys.Fs } {
+    let bytes = std.sys.Fs.read("nightglass.json") ?? return .None
+    let found: Door = std.json.decode_bytes(bytes) ?? return .None
+    .Some(found)
+}
+
+fn invite() needs { Host } fails { Error } {
+    let ours = door()
+    if ours.is_none() {
+        let seed = std.sys.Random.bytes(24) ?? fail .Storage
+        let digits = "${std.bytes.load_u64_be(seed, 16) % 100000000 + 100000000}"
+        let made = Door { code: digits[1..9].clone(), path: std.enc.hex_str(seed[0..16]) }
+        std.sys.Fs.write_atomic("nightglass.json", std.json.encode(made)) ?? fail .Storage
+        ours = .Some(made)
+    }
+    let .Some(found) = ours else { fail .Storage }
+    let places = Vec.new<str>()
+    for ip in std.sys.Net.local_addrs() ?? fail .Storage {
+        // Container bridges sit at the first address of their network, where no TV can reach them.
+        if local(ip) && ip.bits() >> 24 != 127 && !(ip.bits() >> 20 == 0xac1 && ip.bits() & 0xffff == 1) { places.push(ip.text()) }
+    }
+    emit("{\"t\":\"nightglass\",\"addresses\":${std.json.encode(places)},\"code\":\"${found.code}\"}")?
+}
+
+priv fn attempt(live: std.sync.Mutex<Live>, asked: str) -> std.bytes.Bytes needs { std.tasks.Tasks } {
+    let query = asked.find("?") ?? asked.len()
+    let name = asked[0..query]
+    let begun = std.perf.now_ns()
+    loop {
+        let found = live.with { mut l =>
+            if name == "live.m3u8" {
+                if l.reached(wanted(asked, "_HLS_msn="), wanted(asked, "_HLS_part=")) { std.bytes.Bytes.from_vec(std.bytes.of_str(l.playlist())) }
+                else { std.bytes.Bytes.new() }
+            } else {
+                let dot = name.find(".") ?? 0
+                if dot < 2 { return std.bytes.Bytes.new() }
+                let id = std.num.parse_u64(name[1..dot]) ?? return std.bytes.Bytes.new()
+                let data = l.file(name.byte(0), id)
+                if !data.is_empty() { l.fetched = std.perf.now_ns() }
+                data
+            }
+        }
+        if !found.is_empty() || std.perf.now_ns() - begun > 5000000000 { return found }
+        std.tasks.sleep(std.time.millis(20)) ?? return found
+    }
+}
+
+priv fn wanted(asked: str, name: str) -> u64 {
+    let at = asked.find(name) ?? return 0
+    let rest = asked[at + name.len()..asked.len()]
+    std.num.parse_u64(rest[0..rest.find("&") ?? rest.len()]) ?? 0
+}
+
+priv fn reply(conn: std.os.Fd, status: str, kind: str, data: [u8]) needs { std.sys.Net } fails { std.sys.IoError } {
+    std.sys.Net.send(conn, "HTTP/1.1 $status\r\nContent-Type: $kind\r\nContent-Length: ${data.len()}\r\nCache-Control: no-store\r\n\r\n")?
+    std.sys.Net.send(conn, data)?
+}
+
+fn answer(live: std.sync.Mutex<Live>, ours: Door, head: str, conn: std.os.Fd) needs { std.sys.Net, std.tasks.Tasks } fails { std.sys.IoError } {
+    let lines = head.split("\r\n")
+    let words = lines[0].split(" ")
+    let asked = if words.len() == 3 && words[0] == "GET" { words[1].clone() } else { "" }
+    if asked == "/status" {
+        let given = ""
+        for line in lines {
+            if line.len() > 14 && std.bytes.eq_ignore_ascii_case(line, 0, 14, "authorization:") { given = line[14..line.len()].trim().clone() }
+        }
+        let welcome = live.with { mut l =>
+            let right = l.guesses < 10 && std.crypto.ct_eq(given, "Bearer ${ours.code}")
+            if !right { l.guesses += 1 }
+            right
+        }
+        return if welcome { reply(conn, "200 OK", "text/plain", "/${ours.path}/live.m3u8")? } else { reply(conn, "403 Forbidden", "text/plain", [])? }
+    }
+    let data = std.bytes.Bytes.new()
+    if asked.len() > 34 && std.crypto.ct_eq(asked[0..34], "/${ours.path}/") { data = attempt(live, asked[34..asked.len()]) }
+    let kind = if asked.contains(".m3u8") { "application/vnd.apple.mpegurl" } else { "video/mp4" }
+    reply(conn, if data.is_empty() { "404 Not Found" } else { "200 OK" }, kind, data)?
+}
+
+priv fn converse(live: std.sync.Mutex<Live>, ours: Door, conn: std.os.Fd) needs { std.sys.Net, std.tasks.Tasks } fails { std.sys.IoError, std.Malformed, std.tasks.Timeout } {
+    let buffer = std.bytes.Bytes.new()
+    loop {
+        let end = std.bytes.find(buffer, 0, buffer.len(), "\r\n\r\n")
+        if end == buffer.len() {
+            if end > 16384 { return }
+            let more = with_timeout(std.time.seconds(30)) {
+                let chunk = std.bytes.Bytes.new()
+                let _ = std.sys.Net.recv_upto(conn, mut chunk, 4096)?
+                chunk
+            }
+            if more.is_empty() { return }
+            buffer.push_bytes(more)
+            continue
+        }
+        let head = std.text.from_utf8_slice(buffer.view_of()[0..end])?
+        let rest = std.bytes.Bytes.new()
+        rest.push_bytes(buffer.view_of()[end + 4..buffer.len()])
+        buffer = rest
+        with_timeout(std.time.seconds(30)) { answer(live, ours, head, conn)? }
+    }
+}
+
+priv fn attend(listener: std.os.Fd, live: std.sync.Mutex<Live>, ours: Door) needs { std.sys.Net, std.os.Libc, std.tasks.Tasks } {
+    loop {
+        let conn = std.sys.Net.accept(listener) ?? { std.tasks.sleep(std.time.millis(100)) ?? return; continue }
+        let from = std.os.peer_addr(conn) ?? 0
+        if local(std.sys.Ipv4Addr.from_bits(from)) { converse(live, ours, conn) ?? () }
+        std.sys.Net.close_quiet(move conn)
+    }
+}
+
+/// A fetch can be newer than the clock reading it is compared with.
+fn since(now: u64, then: u64) -> u64 { now - std.num.min(now, then) }
+
+priv fn direct(mut discovery: Discovery, live: std.sync.Mutex<Live>) needs { Host } fails { Error } {
+    let begun = std.perf.now_ns()
+    let seen = 0u64
+    let filled = 0u64
+    let told = 0u64
+    let volume = 1.0
+    let due = false
+    let paused = false
+    let held = false
+    let watched = false
+    loop {
+        let ready = Native.poll(.None, 40)
+        if ready < 0 { fail .Eof }
+        let now = std.perf.now_ns()
+        if ready > 0 {
+            let msg = receive()?
+            let kind = field(msg, "t")
+            if kind == "stop" { return }
+            if kind == "v" || kind == "a" {
+                let data = std.enc.base64_decode_vec(field(msg, "d"), .Standard) ?? fail .Protocol
+                let pts = number(msg, "p")
+                if data.is_empty() || data.len() > 8388608 { fail .Protocol }
+                if kind == "v" {
+                    let ended = live.with { mut l => l.see(flag(msg, "k"), pts, data) }
+                    if ended && !due { emit("{\"t\":\"keyframe\"}")? }
+                    due = ended
+                    if seen == 0 && !watched { held = true; emit("{\"t\":\"control\",\"action\":\"pause\",\"by\":0}")? }
+                    seen = now
+                } else { live.with { mut l => l.hear(pts, std.bytes.Bytes.from_vec(data)) } }
+            }
+            if kind == "pause" { paused = true }
+            if kind == "resume" { paused = false; held = false }
+            if kind == "volume" {
+                let level = try { std.json.Cursor.new(msg).field("level")?.as_f64()? } catch { std.json.Bad { .. } => -1.0 }
+                if level >= 0.0 && level <= 1.0 { volume = level; told = 0 }
+            }
+            if kind == "list" { emit(list(mut discovery)?)? }
+            if kind == "pair" { emit("{\"t\":\"failed\",\"reason\":\"busy\"}")? }
+            if kind == "forget" { forget(field(msg, "id"))?; emit(list(mut discovery)?)? }
+            if kind == "nightglass" { invite()? }
+        }
+        let fetched = live.with { mut l => l.fetched }
+        let here = fetched != 0 && since(now, fetched) < WATCHED_NS
+        if here != watched {
+            watched = here
+            told = 0
+            if here && held { held = false; emit("{\"t\":\"control\",\"action\":\"play\",\"by\":0}")? }
+            if !here && !paused { held = true; emit("{\"t\":\"control\",\"action\":\"pause\",\"by\":0}")? }
+        }
+        if seen != 0 && now - seen > 100000000 && now - filled > 80000000 { filled = now; emit("{\"t\":\"fill\"}")? }
+        if now - told > 1000000000 {
+            told = now
+            let state = if !here { "waiting" } else if paused { "paused" } else { "playing" }
+            emit("{\"t\":\"state\",\"state\":\"$state\",\"volume\":${std.json.encode(volume)},\"position\":0}")?
+        }
+        if since(now, std.num.max(begun, fetched)) > ABANDONED_NS { fail .Lost }
+    }
+}
+
+fn offer(mut discovery: Discovery, spec: str) needs { Host } fails { Error } {
+    let .Some(ours) = door() else { fail .Unpaired }
+    let video = std.json.Cursor.new(spec).field("spec") ?? fail .Protocol
+    let shape = video.field("video") ?? fail .Protocol
+    let picture = Picture {
+        width: (try { shape.field("width")?.as_u64()? } catch { _ => fail .Protocol }).to_u32(),
+        height: (try { shape.field("height")?.as_u64()? } catch { _ => fail .Protocol }).to_u32(),
+    }
+    let listener = std.sys.Net.listen(std.sys.SocketAddr.v4(std.sys.Ipv4Addr.UNSPECIFIED, 46984), std.sys.ListenOptions {}) ?? fail .Storage
+    defer std.sys.Net.close_quiet(move listener)
+    let live = std.sync.Mutex.new(Live { picture, sound: spec.contains("audio/opus") })
+    defer { let _ = std.sync.Mutex.into_inner(move live) }
+    emit("{\"t\":\"ready\"}")?
+    scope {
+        let desk = fork { std.tasks.for_n_unordered(12, 12) { _ => attend(listener, live, ours) } }
+        let result: Result<(), Error> = try direct(mut discovery, live)
+        std.tasks.Task.cancel(move desk)
+        if result is .Err(e) { fail e }
+    }
+}

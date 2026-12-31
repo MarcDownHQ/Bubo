@@ -132,6 +132,10 @@ fn session(mut discovery: Discovery, tv: Tv, name: str, spec: str, mut started: 
 fn cast(mut discovery: Discovery, msg: str, name: str) needs { Host } fails { Error } {
     let id = field(msg, "tv")
     let spec = clean(msg) ?? { emit("{\"t\":\"stopped\",\"reason\":\"unsupported\"}")?; return }
+    if id == NIGHTGLASS {
+        offer(mut discovery, spec)?
+        return emit("{\"t\":\"stopped\",\"reason\":\"stopped\"}")?
+    }
     let started = false
     let last = 0u64
     loop {

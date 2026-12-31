@@ -53,7 +53,7 @@ priv fn query(fd: std.os.Fd) needs { std.sys.Net, std.os.Libc } {
     }
 }
 
-priv fn local(ip: std.sys.Ipv4Addr) -> bool {
+fn local(ip: std.sys.Ipv4Addr) -> bool {
     let v = ip.bits()
     v >> 24 == 10 || v >> 24 == 127 || v >> 20 == 0xac1 || v >> 16 == 0xc0a8 || v >> 16 == 0xa9fe
 }
