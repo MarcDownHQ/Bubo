@@ -29,7 +29,7 @@ sources even when the measured files meet the floor. GitHub shows the missing
 paths and measured counts in the job summary.
 
 JaCoCo covers the Android unit tests, Vitest collects V8 coverage for the
-extension and gcov measures the bridge's C library. LLVM measures the Rust
+extension and gcov measures the OpenSSL and profile adapters. LLVM measures the Rust
 plugin's native tests. For the Rust companion, LLVM combines unit test profiles
 with profiles from the CLI running both directions through the Nightglass host.
 The coverage build links a separately instrumented copy of the C library

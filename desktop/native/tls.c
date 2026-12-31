@@ -105,7 +105,7 @@ int bubo_identity(unsigned char *out, size_t len) {
     return 1;
 }
 
-int bubo_local_ipv4(struct in_addr ip) {
+static int bubo_local_ipv4(struct in_addr ip) {
     uint32_t v = ntohl(ip.s_addr);
     return v >> 24 == 10 || v >> 24 == 127 || v >> 20 == 0xac1 ||
            v >> 16 == 0xc0a8 || v >> 16 == 0xa9fe;

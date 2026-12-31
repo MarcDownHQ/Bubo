@@ -14,7 +14,7 @@ See [Continuous integration](test/README.md#continuous-integration) for the auto
 
 ## Set up Bubo
 
-Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.28, a C compiler, OpenSSL 3 or later, json-c, Node.js 26, pnpm 10.33.0 and `zip`. Install development headers for OpenSSL and json-c. The build runs the tests and writes the apps, Linux helper, extension archive and checksums to `dist/`.
+Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.28, a C compiler, OpenSSL 3 or later, Node.js 26, pnpm 10.33.0 and `zip`. Install development headers for OpenSSL. The build runs the tests and writes the apps, Linux helper, extension archive and checksums to `dist/`.
 
 **Upgrading to v2?** Update the TV, senders and any Nightglass receivers together. They use `_bubo._tcp` for discovery and a new pairing label. On desktop, rerun `./dist/bubo-bridge install`, reload the extension and pair your TVs again. If Android installs a second copy, see [Switching Android apps](#switching-android-apps).
 
@@ -33,7 +33,7 @@ For local files, tap "Video from this phone". For Brave, link the extension to t
 
 ### Linux desktop
 
-1. Open Brave or Chromium once, then run `./dist/bubo-bridge install`. The helper links to the system OpenSSL and json-c libraries. Leave the helper at that path.
+1. Open Brave or Chromium once, then run `./dist/bubo-bridge install`. The helper links to the system OpenSSL libraries. Leave the helper at that path.
 2. Unzip `dist/bubo-extension.zip` outside `dist/`. At `brave://extensions` or `chrome://extensions`, enable developer mode and load the unpacked folder.
 3. Open Bubo in the toolbar. Click "Add" next to your TV, enter the code it shows and press "Allow" with the remote.
 

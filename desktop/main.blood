@@ -34,12 +34,14 @@ fn serve(home: str) needs { Host } fails { Error } {
     if Native.identity(mut fp) != 1 { fail .Storage }
     let name = (std.sys.Fs.read_text("/etc/hostname") ?? "Computer").trim()
     emit("{\"t\":\"hello\",\"v\":1,\"name\":${std.json.encode(name)}}")?
+    let discovery = Discovery.new()
+    defer Discovery.close(move discovery)
     let previous = ""
     let refresh = 0u64
     loop {
         let now = std.perf.now_ns()
         if now >= refresh {
-            let current = list()?
+            let current = list(mut discovery)?
             if current != previous { emit(current)?; previous = current }
             refresh = now + 500000000
         }
@@ -48,10 +50,10 @@ fn serve(home: str) needs { Host } fails { Error } {
         if ready == 0 { continue }
         let msg = receive()?
         let kind = field(msg,"t")
-        if kind == "list" { previous = list()?; emit(previous)? }
+        if kind == "list" { previous = list(mut discovery)?; emit(previous)? }
         if kind == "forget" { forget(field(msg,"id"))?; refresh = 0 }
         if kind == "pair" {
-            try { pair(msg, fp, name)? } catch {
+            try { pair(mut discovery, msg, fp, name)? } catch {
                 Error.Eof => fail .Eof,
                 e => emit("{\"t\":\"failed\",\"reason\":\"${reason(e)}\"}")?
             }
@@ -59,7 +61,7 @@ fn serve(home: str) needs { Host } fails { Error } {
             refresh = 0
         }
         if kind == "start" {
-            try { cast(msg, name)? } catch {
+            try { cast(mut discovery, msg, name)? } catch {
                 Error.Eof => fail .Eof,
                 e => emit("{\"t\":\"stopped\",\"reason\":\"${reason(e)}\"}")?
             }
@@ -84,7 +86,7 @@ fn run() needs { Host } fails { Error } {
 }
 
 pub fn main() -> u8 {
-    provide { Native, std.sys.Host } {
+    provide { Native, Writer, std.sys.Host, std.tasks.PoolTasks, std.os.Libc } {
         try { run()?; 0 } catch {
             Error.Eof => 0,
             e => { std.sys.Stdio.eprintln("bubo-bridge: $e"); 1 }
