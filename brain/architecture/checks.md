@@ -2,7 +2,8 @@
 
 GitHub runs the package and integration job on every pull request, including
 stacked targets, and on pushes to master. The job also supports manual runs.
-Pull requests run on hosted Linux without release credentials.
+Pull requests run on hosted Linux without release credentials. The
+[release workflow](../operations.md#release) runs the same job on a version tag.
 
 The local gate checks committed changes against the PR target. It validates the
 managed files, decision register, documentation links and review budget, then
