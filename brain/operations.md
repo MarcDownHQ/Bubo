@@ -54,6 +54,23 @@ Releases need explicit authorization. Follow the
 [DEC-20261228-749ed7](decisions/DEC-20261228-749ed7-release-bump-files.md) for the
 version files that move together. PR builds never hold signing material.
 
+Pushing a `v*.*.*` tag starts [release.yml](../.github/workflows/release.yml):
+
+1. `mise run release-check <tag>` refuses a tag that is off master, disagrees
+   with a version file, reuses an Android version code or has no
+   [changelog](../CHANGELOG.md) section.
+2. The full CI job runs on the tagged commit.
+3. `build.sh` runs on Ubuntu 24.04 with the release key. The job checks both
+   certificates.
+4. The GitHub release gets the two APKs, the extension, the desktop helper and
+   `SHA256SUMS`. A tag with a suffix, such as `v2.0.0-beta.1`, is a pre-release.
+
+A pre-release tag keeps the plain version in the version files and still needs
+a higher Android version code. Nightglass is not part of the release.
+
+The released helper needs OpenSSL 3 and glibc 2.36 or later. A helper built on a
+distribution with OpenSSL 4 needs OpenSSL 4.
+
 ### Release key
 
 One key signs both APKs. Android only updates an app to a build signed with the
@@ -68,9 +85,8 @@ stops if it finds neither. Keep the folder apart from `~/.config/bubo`, which
 can be deleted to reset the desktop helper.
 
 The `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and
-`ANDROID_KEY_ALIAS` repository secrets hold a copy for a release workflow. No
-workflow uses them yet, and GitHub cannot show them again, so they are not a
-backup.
+`ANDROID_KEY_ALIAS` repository secrets hold a copy for the release workflow.
+GitHub cannot show them again, so they are not a backup.
 
 The certificate's SHA-256 fingerprint, as `apksigner verify --print-certs` shows it:
 

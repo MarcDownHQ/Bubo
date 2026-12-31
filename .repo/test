@@ -3,7 +3,7 @@ set -euo pipefail
 unset RUSTUP_TOOLCHAIN
 
 npm ci --prefix test --no-audit --no-fund
-node --test test/coverage/*.test.cjs
+node --test test/*.test.cjs test/coverage/*.test.cjs
 bash test/coverage/packages.sh
 node test/discovery.cjs
 test/fixtures.sh

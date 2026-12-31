@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#MISE description="Check that a version tag matches the code and print its changelog notes"
+set -euo pipefail
+
+fail() { echo "$*" >&2; exit 1; }
+
+tag=${1:?usage: mise run release-check <tag>}
+[[ $tag =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.]+)?$ ]] || fail "$tag is not a version tag such as v2.0.0 or v2.0.0-beta.1"
+version=${tag#v}
+base=${BASH_REMATCH[1]}
+git merge-base --is-ancestor HEAD origin/master || fail "$tag is not on master"
+
+expect() {
+    local found
+    found=$(sed -nE "s/$2/\1/p" "$1" | head -1)
+    [[ $found == "$base" ]] || fail "$1 has version ${found:-none}, expected $base"
+}
+number='([0-9]+\.[0-9]+\.[0-9]+)'
+expect android/phone/build.gradle "^ *versionName '$number'.*"
+expect android/tv/build.gradle "^ *versionName '$number'.*"
+expect extension/package.json "^ *\"version\": \"$number\".*"
+expect desktop/main.blood ".*arg == \"version\".*write_out\(\"$number.*"
+expect nightglass/companion/Cargo.toml "^version = \"$number\".*"
+
+code() { sed -nE 's/^ *versionCode ([0-9]+).*/\1/p'; }
+phone=$(code < android/phone/build.gradle)
+tv=$(code < android/tv/build.gradle)
+[[ -n $phone && $phone == "$tv" ]] || fail "The phone and TV version codes differ: ${phone:-none} and ${tv:-none}"
+if previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^ 2>/dev/null); then
+    old=$(git show "$previous:android/phone/build.gradle" | code)
+    (( phone > old )) || fail "Version code $phone must be higher than $old in $previous"
+fi
+
+notes=$(awk -v heading="## [$version]" '
+    /^## / { inside = index($0, heading) == 1; next }
+    inside
+' CHANGELOG.md)
+[[ $notes == *[![:space:]]* ]] || fail "CHANGELOG.md has no notes for $version"
+printf '%s\n' "$notes" | sed '/./,$!d'
