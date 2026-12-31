@@ -12,7 +12,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define SERVICE "\014_elementcast\004_tcp\005local"
+#define SERVICE "\005_bubo\004_tcp\005local"
 #define EXPIRY_SECONDS 15
 #define MAX_TVS 64
 

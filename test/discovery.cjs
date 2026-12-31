@@ -8,11 +8,11 @@ const {join, resolve} = require('node:path')
 
 const group = '224.0.0.251', ip = '192.168.3.2'
 const name = 'Télé . "Salon"', id = 'abcdef0123456789'
-const service = Buffer.from('\x0c_elementcast\x04_tcp\x05local\0')
+const service = Buffer.from('\x05_bubo\x04_tcp\x05local\0')
 const question = Buffer.concat([Buffer.alloc(4), Buffer.from([0,1]), Buffer.alloc(6), service, Buffer.from([0,12,0,1])])
 
-function announcement(ttl, label = name, key = id) {
-  const instance = Buffer.concat([Buffer.from([Buffer.byteLength(label)]), Buffer.from(label), service])
+function announcement(ttl, label = name, key = id, type = service) {
+  const instance = Buffer.concat([Buffer.from([Buffer.byteLength(label)]), Buffer.from(label), type])
   const header = Buffer.from('000084000000000200000000', 'hex')
   const srv = Buffer.from('\0\0\0\0\xb7\x84\x02tv\x05local\0', 'latin1')
   const txt = Buffer.from('\x13id=' + key)
@@ -28,13 +28,14 @@ async function test(binary) {
   socket.setMulticastInterface(ip)
   const home = mkdtempSync(join(tmpdir(), 'bubo-discovery-'))
   const child = spawn(binary, ['chrome-extension://lnbekcaficdfkghlnghbbboehooncfgl/'], {
-    env:{...process.env, ELEMENT_CAST_HOME:home}, stdio:['pipe', 'pipe', 'inherit'], timeout:8000
+    env:{...process.env, BUBO_HOME:home}, stdio:['pipe', 'pipe', 'inherit'], timeout:8000
   })
   const closed = once(child, 'close')
   let replied = false, found = false
   socket.on('message', data => {
     if (replied || !data.equals(question)) return
     replied = true
+    socket.send(announcement(120, 'Other', '0123456789abcdef', Buffer.from('\x05_demo\x04_tcp\x05local\0')), 5353, group)
     socket.send(announcement(120, 'Invalid', '!!!!!!!!!!!!!!!!'), 5353, group)
     socket.send(announcement(120), 5353, group)
   })

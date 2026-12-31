@@ -7,13 +7,14 @@ fn install(root: str, remove: bool) needs { Host } fails { Error } {
     let n = Native.path(mut path)
     if n == 0 { fail .Storage }
     let exe = std.text.from_utf8_slice(path[0..n]) ?? fail .Storage
-    let manifest = "{\"name\":\"org.elementcast.bridge\",\"description\":\"Bubo TV connection\",\"path\":${std.json.encode(exe)},\"type\":\"stdio\",\"allowed_origins\":[\"${origin()}\"]}\n"
+    let host = "dev.marcdown.bubo.bridge"
+    let manifest = "{\"name\":\"$host\",\"description\":\"Bubo TV connection\",\"path\":${std.json.encode(exe)},\"type\":\"stdio\",\"allowed_origins\":[\"${origin()}\"]}\n"
     let found = false
     for browser in ["BraveSoftware/Brave-Browser","chromium","google-chrome","microsoft-edge","vivaldi"] {
         let folder = "$root/$browser"
         if !(std.sys.Fs.exists(folder) ?? false) { continue }
         let hosts = "$folder/NativeMessagingHosts"
-        let file = "$hosts/org.elementcast.bridge.json"
+        let file = "$hosts/${host}.json"
         if remove {
             if std.sys.Fs.exists(file) ?? false { std.sys.Fs.remove(file) ?? fail .Storage }
         } else {
@@ -79,7 +80,7 @@ fn run() needs { Host } fails { Error } {
         std.sys.Stdio.eprintln("usage: bubo-bridge install | uninstall | version")
         fail .Protocol
     }
-    serve(std.sys.Env.var_non_empty("ELEMENT_CAST_HOME") ?? "$root/element-cast")?
+    serve(std.sys.Env.var_non_empty("BUBO_HOME") ?? "$root/bubo")?
 }
 
 pub fn main() -> u8 {

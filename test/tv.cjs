@@ -60,7 +60,7 @@ class FakeTV extends EventEmitter {
       if (next.t === 'reveal') {
         const theirs = Buffer.from(next.nonce, 'base64')
         if (digest(theirs).toString('base64') !== commit) throw Error('commitment')
-        this.code = String(digest('element-cast pairing 1', peer, this.fingerprint, theirs, nonce).readUInt32BE() % 1e6).padStart(6, '0')
+        this.code = String(digest('bubo pairing 1', peer, this.fingerprint, theirs, nonce).readUInt32BE() % 1e6).padStart(6, '0')
       }
       if (next.t === 'confirm') { this.paired.add(id); say({t:'paired'}) }
       if (next.t === 'start') {

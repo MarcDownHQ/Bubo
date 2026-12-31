@@ -37,7 +37,7 @@ Nightglass checks the provider's sharing policy, protected status and track comp
 
 ## Privacy and troubleshooting
 
-- The Wasm sandbox cannot listen for casts. The companion advertises `_elementcast._tcp` over mDNS and accepts [Bubo v2](../docs/PROTOCOL.md) on TCP 46980 from private, link-local or loopback IPv4 addresses. Allow UDP 5353 on trusted local networks for discovery.
+- The Wasm sandbox cannot listen for casts. The companion advertises `_bubo._tcp` over mDNS and accepts [Bubo v2](../docs/PROTOCOL.md) on TCP 46980 from private, link-local or loopback IPv4 addresses. Allow UDP 5353 on trusted local networks for discovery.
 - The player endpoint listens only on 127.0.0.1 port 46982. Nightglass uses the receiver key in an authorization header. Keep the terminal and local user account private. The companion holds a bounded rolling buffer in memory.
 - Receiver settings live under `$XDG_CONFIG_HOME/bubo-nightglass` or `~/.config/bubo-nightglass`. With the receiver stopped, removing the `key` file rotates the receiver key at next launch. Update the Nightglass source afterward. Removing the files under `peers/` revokes incoming sender approvals. Desktop sender pairings live separately in the existing Bubo bridge profile.
 - The launcher command `bubo-nightglass list` shows saved TVs, including ones currently offline. The Cast action passes the selected ID to `bubo-nightglass cast ID`, writes a single relay URL line and keeps stdin open. The launcher prints `ready` after submitting its first video packet. Closing stdin stops it.

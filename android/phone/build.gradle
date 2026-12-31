@@ -9,14 +9,14 @@ kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget
 android {
     buildFeatures { compose true }
     testOptions { unitTests.includeAndroidResources = true }
-    namespace 'org.elementcast.phone'
+    namespace 'dev.marcdown.bubo.phone'
     compileSdk 36
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId 'org.elementcast.phone'
+        applicationId 'dev.marcdown.bubo.phone'
         minSdk 29
         targetSdk 36
         versionCode 2
@@ -25,9 +25,9 @@ android {
     signingConfigs {
         if (rootProject.ext.signingFile) release {
             storeFile file(rootProject.ext.signingFile)
-            storePassword System.getenv('ELEMENT_CAST_KEYSTORE_PASSWORD')
-            keyAlias System.getenv('ELEMENT_CAST_KEY_ALIAS')
-            keyPassword System.getenv('ELEMENT_CAST_KEY_PASSWORD')
+            storePassword System.getenv('BUBO_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('BUBO_KEY_ALIAS')
+            keyPassword System.getenv('BUBO_KEY_PASSWORD')
         }
     }
     dependenciesInfo { includeInApk = false }

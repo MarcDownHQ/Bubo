@@ -1,6 +1,6 @@
 # Protocol 2
 
-The sender is a phone app or desktop helper. The TV app listens and advertises `_elementcast._tcp` over mDNS, with TXT `id` set to the first 16 hex digits of its certificate fingerprint. The default port is 46980. Discovery is only a hint. Trust comes from the pinned certificate.
+The sender is a phone app or desktop helper. The TV app listens and advertises `_bubo._tcp` over mDNS, with TXT `id` set to the first 16 hex digits of its certificate fingerprint. The default port is 46980. Discovery is only a hint. Trust comes from the pinned certificate.
 
 ## Transport
 
@@ -37,7 +37,7 @@ A JSON message may hold at most 64 brackets, because Android's parser overflows 
 | 5 | `confirm` | enables Allow |
 | 6 | | user presses Allow, then `paired` |
 
-The code is the first 32 bits of `SHA-256("element-cast pairing 1" + sender fingerprint + TV fingerprint + Ns + Nt)`, modulo 1,000,000. Someone in the middle has different fingerprints on each side, and the commitment stops them from searching for nonces that give the same code. They get one chance in a million per attempt. Typing the code protects the sender from a false TV. Pressing Allow protects the TV from an unwanted sender. Pairing only works while the TV app is on screen.
+The code is the first 32 bits of `SHA-256("bubo pairing 1" + sender fingerprint + TV fingerprint + Ns + Nt)`, modulo 1,000,000. Someone in the middle has different fingerprints on each side, and the commitment stops them from searching for nonces that give the same code. They get one chance in a million per attempt. Typing the code protects the sender from a false TV. Pressing Allow protects the TV from an unwanted sender. Pairing only works while the TV app is on screen.
 
 ## Casting
 
@@ -61,5 +61,5 @@ A live sender that falls 1.2 s behind drops to the next keyframe and lowers its 
 
 The local browser bridge stays at version 1. The extension and the helper or phone app exchange JSON with the same message names. Samples are `v` and `a` messages with base64 data.
 
-- **Desktop:** native messaging. The browser starts the helper, and only the published extension ID may connect.
+- **Desktop:** The extension connects to the native messaging host `dev.marcdown.bubo.bridge`. The browser starts the helper, and only the published extension ID may connect.
 - **Android:** a WebSocket on `127.0.0.1:46981`. The user links the browser once by comparing a code. The app then gives it a random 256-bit key, and both sides prove they know it with HMAC-SHA-256 over fresh nonces on every connection. This matters because any Android app can open a loopback port or connect to one.

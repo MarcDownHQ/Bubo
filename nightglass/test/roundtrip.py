@@ -57,7 +57,7 @@ def discover():
 
 def check(folder, url):
     os.environ.update(
-        XDG_CONFIG_HOME=folder, ELEMENT_CAST_HOME=folder + "/sender", NO_PROXY="*", no_proxy="*"
+        XDG_CONFIG_HOME=folder, BUBO_HOME=folder + "/sender", NO_PROXY="*", no_proxy="*"
     )
     with process(cli, "receive") as receiver:
         key = line(receiver).split()[-1]

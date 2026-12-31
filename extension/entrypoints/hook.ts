@@ -6,13 +6,13 @@ interface Presentation {
 export default defineUnlistedScript(() => {
   const ask = <T>(target: EventTarget, original: () => Promise<T>) => new Promise<T>((resolve, reject) => {
     const answer = (event: Event) => {
-      document.removeEventListener('element-cast-answer', answer)
+      document.removeEventListener('bubo-answer', answer)
       if ((event as CustomEvent).detail === 'other') original().then(resolve, reject)
       else reject(new DOMException('The prompt was dismissed.', 'AbortError'))
     }
-    document.addEventListener('element-cast-answer', answer)
-    const ignored = target.dispatchEvent(new CustomEvent('element-cast-ask', {bubbles:true, composed:true, cancelable:true}))
-    if (ignored) answer(new CustomEvent('element-cast-answer', {detail:'other'}))
+    document.addEventListener('bubo-answer', answer)
+    const ignored = target.dispatchEvent(new CustomEvent('bubo-ask', {bubbles:true, composed:true, cancelable:true}))
+    if (ignored) answer(new CustomEvent('bubo-answer', {detail:'other'}))
   })
   const presentation = (window as Window & {PresentationRequest?: {prototype: Presentation}}).PresentationRequest
   if (presentation) {

@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const {spawn, execFileSync} = require('node:child_process')
+const {X509Certificate} = require('node:crypto')
 const {once} = require('node:events')
 const fs = require('node:fs')
 const {tmpdir} = require('node:os')
@@ -10,7 +11,7 @@ const binary = resolve(process.argv[2] ?? join(__dirname, '../dist/bubo-bridge')
 const origin = 'chrome-extension://lnbekcaficdfkghlnghbbboehooncfgl/'
 const work = fs.mkdtempSync(join(tmpdir(), 'bubo-bridge-'))
 const config = join(work, 'config')
-const env = {...process.env, ELEMENT_CAST_HOME:join(work,'home'), XDG_CONFIG_HOME:config}
+const env = {...process.env, BUBO_HOME:join(work,'home'), XDG_CONFIG_HOME:config}
 const tv = new FakeTV(work)
 let child
 
@@ -53,14 +54,24 @@ async function close() {
 }
 async function test() {
   fs.mkdirSync(join(config,'chromium'), {recursive:true})
-  const manifest = join(config,'chromium/NativeMessagingHosts/org.elementcast.bridge.json')
+  const hosts = join(config, 'chromium/NativeMessagingHosts')
+  const host = 'dev.marcdown.bubo.bridge'
+  const manifest = join(hosts, host + '.json')
   execFileSync(binary, ['install'], {env})
-  assert.deepEqual(JSON.parse(fs.readFileSync(manifest)).allowed_origins,[origin])
+  assert.deepEqual(fs.readdirSync(hosts), [host + '.json'])
+  const installed = JSON.parse(fs.readFileSync(manifest))
+  assert.equal(installed.name, host)
+  assert.deepEqual(installed.allowed_origins, [origin])
   execFileSync(binary, ['uninstall'], {env})
   assert.ok(!fs.existsSync(manifest))
+  execFileSync(binary, [origin], {env:{...env, BUBO_HOME:undefined}, input:''})
+  const identity = new X509Certificate(fs.readFileSync(join(config, 'bubo', 'identity.pem')))
+  assert.equal(identity.subject, 'CN=bubo')
   const address = '127.0.0.1:' + await tv.listen()
   let next = launch()
   await next('hello')
+  const custom = new X509Certificate(fs.readFileSync(join(env.BUBO_HOME, 'identity.pem')))
+  assert.notEqual(custom.fingerprint256, identity.fingerprint256)
   send('pair',{address:'203.0.113.1'})
   assert.equal((await next('failed')).reason,'address')
   send('pair',{address})

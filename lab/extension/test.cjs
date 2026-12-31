@@ -7,7 +7,7 @@ const {join} = require('node:path')
 const assert = require('node:assert/strict')
 
 const browser = process.argv[2] || '/usr/bin/chromium'
-const work = mkdtempSync(join(tmpdir(), 'element-cast-'))
+const work = mkdtempSync(join(tmpdir(), 'bubo-'))
 const received = []
 const tv = createServer(socket => {
   const chunks = []

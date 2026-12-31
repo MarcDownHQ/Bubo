@@ -123,7 +123,7 @@
     if (!tab?.id || !/^(?:https?|file):/.test(tab.url ?? '')) return
     const all = { tabId: tab.id, allFrames: true }
     await chrome.scripting.executeScript({ target: all, files: ['cast.js'] })
-    const found = await chrome.scripting.executeScript({ target: all, func: () => globalThis.elementCastSize?.() ?? 0 })
+    const found = await chrome.scripting.executeScript({ target: all, func: () => globalThis.buboCastSize?.() ?? 0 })
     const [best] = found.filter(frame => frame.result).sort((a, b) => (b.result ?? 0) - (a.result ?? 0))
     if (best) target = { tabId: tab.id, frameIds: [best.frameId] }
   }
@@ -132,7 +132,7 @@
     if (!target) return
     const result = await chrome.scripting.executeScript({
       target,
-      func: (tv: Tv | null) => globalThis.elementCast?.(undefined, undefined, tv ?? undefined),
+      func: (tv: Tv | null) => globalThis.buboCast?.(undefined, undefined, tv ?? undefined),
       args: [selected ? $state.snapshot(selected) : null]
     }).catch(() => [])
     if (result[0]?.result) window.close()

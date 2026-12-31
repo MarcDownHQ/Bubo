@@ -1,7 +1,7 @@
 plugins { id 'com.android.library' }
 
 android {
-    namespace 'org.elementcast.core'
+    namespace 'dev.marcdown.bubo.core'
     compileSdk 36
     defaultConfig { minSdk 29 }
     compileOptions {

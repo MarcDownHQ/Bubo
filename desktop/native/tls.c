@@ -37,7 +37,7 @@ static int generate(FILE *file) {
         BN_to_ASN1_INTEGER(serial, X509_get_serialNumber(cert)) &&
         X509_set_version(cert, 2) &&
         X509_NAME_add_entry_by_txt(subject, "CN", MBSTRING_ASC,
-                                   (const unsigned char *)"element-cast", -1, -1, 0) &&
+                                   (const unsigned char *)"bubo", -1, -1, 0) &&
         X509_set_subject_name(cert, subject) && X509_set_issuer_name(cert, subject) &&
         ASN1_TIME_set_string(X509_getm_notBefore(cert), "700101000000Z") &&
         ASN1_TIME_set_string(X509_getm_notAfter(cert), "20990101000000Z") &&

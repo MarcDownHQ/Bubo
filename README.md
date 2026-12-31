@@ -14,7 +14,7 @@ We've [tested Bubo](docs/TESTED.md) on Linux and Android emulators. We haven't t
 
 Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.25, a C compiler, OpenSSL 3 or later, json-c, Node.js 26, pnpm 10.33.0 and `zip`. Install development headers for OpenSSL and json-c. The build runs the tests and writes the apps, Linux helper, extension archive and checksums to `dist/`.
 
-**Upgrading to v2?** Update the TV and all senders together. They now use separate connections for media and controls. Keep the same Android signing key, reload the extension in place and rerun the helper installer to keep existing pairings.
+**Upgrading to v2?** Update the TV, senders and any Nightglass receivers together. They use `_bubo._tcp` for discovery and a new pairing label. On desktop, rerun `./dist/bubo-bridge install`, reload the extension and pair your TVs again. If Android installs a second copy, see [Switching Android apps](#switching-android-apps).
 
 Install `dist/bubo-tv.apk` on Android TV 10 or later. Open Bubo TV. Connect your phone or computer to the same network. If you use a VPN, allow local traffic. If discovery fails, choose “Add by address” and enter the address shown in Bubo TV.
 
@@ -35,6 +35,8 @@ For local files, tap "Video from this phone". For Brave, link the extension to t
 2. Unzip `dist/bubo-extension.zip` outside `dist/`. At `brave://extensions` or `chrome://extensions`, enable developer mode and load the unpacked folder.
 3. Open Bubo in the toolbar. Click "Add" next to your TV, enter the code it shows and press "Allow" with the remote.
 
+The helper stores its identity and paired TVs in `$XDG_CONFIG_HOME/bubo` or `~/.config/bubo`. Set `BUBO_HOME` to choose another directory. A fresh directory creates a new identity and starts with no paired TVs.
+
 ### Nightglass on Linux
 
 [Set up Nightglass](nightglass/README.md) to watch Bubo live casts as a channel or cast eligible Nightglass channels to a paired Bubo TV.
@@ -52,13 +54,12 @@ To use a site's Cast button, turn on "Show Cast on videos" under Settings > Webs
 
 </details>
 
-<details>
-<summary>Upgrade from Element Cast</summary>
+### Switching Android apps
 
-Install the APKs over the old apps and reload the extension in place to keep your pairings. On desktop, rerun `./dist/bubo-bridge install`.
+The phone app uses `dev.marcdown.bubo.phone` and the TV app uses `dev.marcdown.bubo.tv`. Android keeps settings and pairings separate for builds with different app IDs.
 
-Android requires the original signing key. The build uses your debug key unless you set `ELEMENT_CAST_KEYSTORE`, `ELEMENT_CAST_KEYSTORE_PASSWORD`, `ELEMENT_CAST_KEY_ALIAS` and `ELEMENT_CAST_KEY_PASSWORD`.
+Stop the old apps before opening the new ones. Pair your senders with the new TV app and reconnect Brave to the new phone app if you use browser casting.
 
-</details>
+For future updates, keep the same app ID and signing key. The build uses your debug key unless you set `BUBO_KEYSTORE`, `BUBO_KEYSTORE_PASSWORD`, `BUBO_KEY_ALIAS` and `BUBO_KEY_PASSWORD`.
 
 [Protocol](docs/PROTOCOL.md) · [Security and privacy](docs/SECURITY.md) · [Design decisions](docs/DECISIONS.md) · [Experiments](lab/README.md) · [MIT licence](LICENSE)

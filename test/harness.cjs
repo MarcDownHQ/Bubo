@@ -6,7 +6,7 @@ const {tmpdir} = require('node:os')
 const {join} = require('node:path')
 
 const helper = join(__dirname, '../dist/bubo-bridge')
-const work = fs.mkdtempSync(join(tmpdir(), 'element-cast-'))
+const work = fs.mkdtempSync(join(tmpdir(), 'bubo-'))
 const requests = []
 
 async function site() {
@@ -32,14 +32,14 @@ function prepare(profile) {
   delete manifest.optional_host_permissions
   fs.writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest))
   const wrapper = join(work, 'helper.sh')
-  fs.writeFileSync(wrapper, `#!/bin/sh\nELEMENT_CAST_HOME='${join(work, 'home')}' exec '${helper}' "$@"\n`, {mode:0o755})
+  fs.writeFileSync(wrapper, `#!/bin/sh\nBUBO_HOME='${join(work, 'home')}' exec '${helper}' "$@"\n`, {mode:0o755})
   const id = require('node:crypto').createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex')
     .slice(0, 32).replace(/./g, c => String.fromCharCode(97 + parseInt(c, 16)))
   if (id !== 'lnbekcaficdfkghlnghbbboehooncfgl') throw Error('Bubo extension ID changed')
   for (const folder of [profile, join(work, 'config/BraveSoftware/Brave-Browser')]) {
     const hosts = join(folder, 'NativeMessagingHosts')
     fs.mkdirSync(hosts, {recursive:true})
-    fs.writeFileSync(join(hosts, 'org.elementcast.bridge.json'), JSON.stringify({name:'org.elementcast.bridge', description:'test',
+    fs.writeFileSync(join(hosts, 'dev.marcdown.bubo.bridge.json'), JSON.stringify({name:'dev.marcdown.bubo.bridge', description:'test',
       path:wrapper, type:'stdio', allowed_origins:[`chrome-extension://${id}/`]}))
   }
   return {extension, id}
@@ -52,17 +52,17 @@ async function report(page) {
   session.on('Runtime.executionContextCreated', ({context}) => worlds.push(context))
   await session.send('Runtime.enable')
   const world = worlds.find(({name}) => name === 'Bubo')
-  const {result} = await session.send('Runtime.evaluate', {expression:'globalThis.elementCastState', contextId:world.id})
+  const {result} = await session.send('Runtime.evaluate', {expression:'globalThis.buboCastState', contextId:world.id})
   await session.detach()
   return JSON.parse(result.value ?? '{}')
 }
 const panel = page => page.evaluate(() => {
-  const node = document.querySelector('element-cast-panel')
+  const node = document.querySelector('bubo-panel')
   const {x, y, width, height} = node.getBoundingClientRect()
   return {x:x + width / 2, right:x + width - 50, y, height}
 })
 const tap = async (page, where, top) => {
-  await page.waitForSelector('element-cast-panel')
+  await page.waitForSelector('bubo-panel')
   await page.waitForTimeout(700)
   const box = await panel(page)
   await page.mouse.click(box[where], box.y + top)

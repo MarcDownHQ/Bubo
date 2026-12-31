@@ -6,7 +6,7 @@ import Panel, { type Action, type Model } from '../lib/Panel.svelte'
 import css from '../lib/panel.css?inline'
 
 export default defineUnlistedScript(() => {
-  if (globalThis.elementCast) return
+  if (globalThis.buboCast) return
   const port = () => chrome.runtime.connect({name:'cast'})
   const MIN_AREA = 40000, BETTER_AFTER = 15000, SHRINK_AFTER = 5000, SEEN_MS = 300
   let panel: (() => void) | null = null
@@ -27,13 +27,13 @@ export default defineUnlistedScript(() => {
   const best = () => videos().filter(video => video.readyState > 1 && area(video) >= MIN_AREA)
     .sort((a, b) => Number(a.paused) - Number(b.paused) || area(b) - area(a))[0]
 
-  globalThis.elementCastScale = () => matchMedia('(pointer:coarse)').matches ? Math.max(1, innerWidth / screen.width) : 1
+  globalThis.buboCastScale = () => matchMedia('(pointer:coarse)').matches ? Math.max(1, innerWidth / screen.width) : 1
 
   function draw(model: Model) {
     const old = panel
-    const host = document.createElement('element-cast-panel')
+    const host = document.createElement('bubo-panel')
     host.popover = 'manual'
-    const scale = globalThis.elementCastScale()
+    const scale = globalThis.buboCastScale()
     host.style.cssText = `all:initial;zoom:${scale};position:fixed;inset:auto 0 max(16px,env(safe-area-inset-bottom)) 0;margin:auto;padding:0;border:0;background:none;width:${Math.min(380, innerWidth / scale - 24)}px;opacity:1!important;visibility:visible!important`
     const root = host.attachShadow({mode:'closed'})
     const style = document.createElement('style')
@@ -189,7 +189,7 @@ export default defineUnlistedScript(() => {
           const text = body.state === 'paused' ? 'Paused' : body.state === 'buffering' ? 'Loading'
             : late >= 0 && late < 60 ? `Playing, ${late.toFixed(1)} s behind this screen` : 'Playing'
           display.update(text, body.volume)
-          globalThis.elementCastState = JSON.stringify({...body, late, ...capture.stats})
+          globalThis.buboCastState = JSON.stringify({...body, late, ...capture.stats})
           if (performance.now() - stale > BETTER_AFTER) {
             stale = performance.now()
             capture.quality(true)
@@ -221,20 +221,20 @@ export default defineUnlistedScript(() => {
     else choose(video, other)
     return true
   }
-  globalThis.elementCast = open
-  globalThis.elementCastBest = () => active || panel ? null : best()
+  globalThis.buboCast = open
+  globalThis.buboCastBest = () => active || panel ? null : best()
 
-  document.addEventListener('element-cast-ask', event => {
+  document.addEventListener('bubo-ask', event => {
     if (!navigator.userActivation.isActive) return
     const target = event.composedPath()[0]
-    const answer = (detail: string) => { document.dispatchEvent(new CustomEvent('element-cast-answer', {detail})) }
+    const answer = (detail: string) => { document.dispatchEvent(new CustomEvent('bubo-answer', {detail})) }
     if (active) {
       event.preventDefault()
       return answer('ours')
     }
     if (open(target instanceof HTMLVideoElement ? target : best(), answer)) event.preventDefault()
   })
-  globalThis.elementCastSize = () => {
+  globalThis.buboCastSize = () => {
     const video = best()
     return video && !active ? area(video) * (video.paused ? 1 : 100) : 0
   }

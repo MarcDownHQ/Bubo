@@ -1,14 +1,14 @@
 export default defineUnlistedScript(() => {
-  if (globalThis.elementCastButton) return
-  globalThis.elementCastButton = true
+  if (globalThis.buboCastButton) return
+  globalThis.buboCastButton = true
   const SHOWN_MS = 3000
   let node: HTMLElement | null = null, timer: ReturnType<typeof setTimeout>
   const hide = () => { node?.remove(); node = null }
   const place = () => {
-    const video = globalThis.elementCastBest()
+    const video = globalThis.buboCastBest()
     if (!video || video.paused) return hide()
     if (!node) {
-      node = document.createElement('element-cast-button')
+      node = document.createElement('bubo-button')
       node.popover = 'manual'
       const button = document.createElement('button')
       button.textContent = 'Cast'
@@ -18,13 +18,13 @@ export default defineUnlistedScript(() => {
         event.stopPropagation()
         if (!event.isTrusted) return
         hide()
-        globalThis.elementCast?.()
+        globalThis.buboCast?.()
       })
       node.attachShadow({mode:'closed'}).append(button)
       document.documentElement.append(node)
     }
     const {top, right} = video.getBoundingClientRect()
-    const scale = globalThis.elementCastScale()
+    const scale = globalThis.buboCastScale()
     node.style.cssText = `all:initial;position:fixed;zoom:${scale};inset:${Math.max(8, top / scale + 12)}px ${Math.max(8, (innerWidth - right) / scale + 12)}px auto auto;border:0;padding:0;background:none`
     if (!node.matches(':popover-open')) node.showPopover()
     clearTimeout(timer)
