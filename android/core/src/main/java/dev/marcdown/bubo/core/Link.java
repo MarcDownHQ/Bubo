@@ -9,7 +9,7 @@ import javax.net.ssl.SSLSocket;
 import org.json.JSONObject;
 
 /** One sender's connection to one TV: pairing, or a cast that survives short network losses. */
-public final class Link {
+public final class Link implements Outlet {
     public static final class Failure extends IOException {
         public final String reason;
 
@@ -140,7 +140,7 @@ public final class Link {
         return false;
     }
 
-    public void cast(String fingerprint, JSONObject spec, Events events) {
+    @Override public void cast(String fingerprint, JSONObject spec, Events events) {
         this.spec = spec;
         this.events = events;
         live = spec.optBoolean("live");
@@ -254,7 +254,7 @@ public final class Link {
         }
     }
 
-    public void sample(int type, boolean key, long pts, byte[] data) {
+    @Override public void sample(int type, boolean key, long pts, byte[] data) {
         boolean slow = false;
         synchronized (this) {
             if (!connected) return;
@@ -286,14 +286,14 @@ public final class Link {
     }
 
     /** Blocks while the TV already holds enough of a file, so commands never wait behind media. */
-    public synchronized boolean room(int size) throws InterruptedException {
+    @Override public synchronized boolean room(int size) throws InterruptedException {
         while (connected && !done && backlog > 0 && backlog + size > (4 << 20)) wait(200);
         return connected && !done;
     }
 
-    public synchronized long position() { return position; }
+    @Override public synchronized long position() { return position; }
 
-    public synchronized void seek(long pts) {
+    @Override public synchronized void seek(long pts) {
         clear();
         skipping = true;
         position = pts;
@@ -303,18 +303,18 @@ public final class Link {
         notifyAll();
     }
 
-    public synchronized void end() {
+    @Override public synchronized void end() {
         media.add(Wire.Frame.json(Wire.message("end")));
         notifyAll();
     }
 
-    public synchronized void send(String kind, Object... fields) {
+    @Override public synchronized void send(String kind, Object... fields) {
         if (!connected) return;
         urgent.add(Wire.Frame.json(Wire.message(kind, fields)));
         notifyAll();
     }
 
-    public synchronized void stop() {
+    @Override public synchronized void stop() {
         if (done) return;
         done = stopping = true;
         clear();
@@ -322,5 +322,5 @@ public final class Link {
         notifyAll();
     }
 
-    public synchronized boolean active() { return !done; }
+    @Override public synchronized boolean active() { return !done; }
 }

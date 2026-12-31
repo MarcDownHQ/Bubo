@@ -21,7 +21,7 @@ import android.util.Log;
 import android.view.Surface;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import dev.marcdown.bubo.core.Link;
+import dev.marcdown.bubo.core.Outlet;
 import dev.marcdown.bubo.core.Wire;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -46,7 +46,7 @@ final class AppSource implements Source {
     private AudioRecord record;
     private VirtualDisplay display;
     private Surface input;
-    private Link link;
+    private Outlet link;
     private int bits = MOST_BITS, volume = -1;
 
     AppSource(Context context, MediaProjection projection, int uid, boolean landscape, Runnable ended) {
@@ -66,7 +66,7 @@ final class AppSource implements Source {
                 "csd", new JSONArray().put(AAC_LC_48K_STEREO)));
     }
 
-    @Override public synchronized void start(Link link) {
+    @Override public synchronized void start(Outlet link) {
         this.link = link;
         if (!running) return;
         try {
