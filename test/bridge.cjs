@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const {spawn, execFileSync} = require('node:child_process')
+const {spawn, spawnSync, execFileSync} = require('node:child_process')
 const {X509Certificate} = require('node:crypto')
 const {once} = require('node:events')
 const fs = require('node:fs')
@@ -53,6 +53,12 @@ async function close() {
   assert.equal((await exited)[0],0)
 }
 async function test() {
+  assert.equal(execFileSync(binary, ['version'], {env, encoding:'utf8'}).trim(), '2.0.0')
+  for (const arg of ['install', 'unknown']) {
+    const invalid = spawnSync(binary, [arg], {env, encoding:'utf8'})
+    assert.equal(invalid.status, 1)
+    assert.match(invalid.stderr, arg === 'install' ? /Storage/ : /usage:/)
+  }
   fs.mkdirSync(join(config,'chromium'), {recursive:true})
   const hosts = join(config, 'chromium/NativeMessagingHosts')
   const host = 'dev.marcdown.bubo.bridge'
@@ -72,10 +78,39 @@ async function test() {
   await next('hello')
   const custom = new X509Certificate(fs.readFileSync(join(env.BUBO_HOME, 'identity.pem')))
   assert.notEqual(custom.fingerprint256, identity.fingerprint256)
-  send('pair',{address:'203.0.113.1'})
-  assert.equal((await next('failed')).reason,'address')
+  for (const invalid of ['203.0.113.1', '[::1', '[2001:db8::1]:443', '::ffff:203.0.113.1', 'fe80::1%missing', '2001:db8::1%lo', '']) {
+    send('pair',{address:invalid})
+    assert.equal((await next('failed')).reason,'address',invalid)
+  }
+  send('pair',{address:'[::1]:1'})
+  assert.equal((await next('failed')).reason,'unreachable')
+  tv.rejectAt = 'pair'
   send('pair',{address})
-  await next('code')
+  assert.equal((await next('failed')).reason,'busy')
+  tv.rejectAt = null
+  async function pairing() {
+    const revealed = once(tv, 'code')
+    send('pair',{address})
+    await next('code')
+    const [digits] = await revealed
+    return digits
+  }
+  await pairing()
+  await close()
+  next = launch()
+  await next('hello')
+  tv.holdConfirm = true
+  send('code',{code:await pairing()})
+  await next('confirm')
+  send('cancel')
+  assert.equal((await next('failed')).reason,'cancelled')
+  tv.holdConfirm = false
+  tv.rejectAt = 'confirm'
+  send('code',{code:await pairing()})
+  await next('confirm')
+  assert.equal((await next('failed')).reason,'denied')
+  tv.rejectAt = null
+  await pairing()
   send('code',{code:'wrong'})
   assert.equal((await next('code')).again,true)
   send('code',{code:tv.code})
@@ -88,6 +123,8 @@ async function test() {
   send('list')
   assert.equal((await next('tvs')).tvs[0].id,id)
   const spec = {video:{width:1280,height:720,url:'secret'},audio:{rate:48000,channels:2},cookie:'secret'}
+  send('start',{tv:id,spec:{video:{width:0}}})
+  assert.equal((await next('stopped')).reason,'unsupported')
   tv.capabilities.audio = []
   send('start',{tv:id,spec})
   assert.equal((await next('stopped')).reason,'unsupported')
@@ -104,6 +141,12 @@ async function test() {
   send('a',{...sample,p:123457})
   await next('state')
   assert.deepEqual(cast.samples.map(s=>[s.type,s.pts,s.data.toString()]),[[1,123456,'video'],[2,123457,'video']])
+  send('volume',{level:1.5})
+  send('volume',{level:0.25})
+  send('forget',{id:'0000000000000000'})
+  assert.equal((await next('tvs')).tvs[0].id,id)
+  await Promise.race([once(tv,'ping'), new Promise((_,reject) => setTimeout(() => reject(Error('missing heartbeat')),5000).unref())])
+  assert.deepEqual(cast.messages.map(m => [m.t,m.level]),[['volume',0.25]])
   cast.media.destroy()
   await next('keyframe')
   const resumed = tv.casts[1]
@@ -131,6 +174,11 @@ async function test() {
     fs.writeFileSync(store,peers)
     impostor.close()
   }
+  send('start',{tv:id,spec})
+  await next('ready')
+  await close()
+  next = launch()
+  await next('hello')
   send('forget',{id})
   let listing = await next('tvs')
   if (listing.tvs.length) listing = await next('tvs')

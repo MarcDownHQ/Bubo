@@ -20,6 +20,8 @@ const text = body => frame(0, Buffer.from(typeof body === 'string' ? body : JSON
 const HELLO = {t:'hello', v:2, name:'Stranger'}
 
 async function dial(options) {
+  // This unpaired test client has no trusted TV identity yet.
+  // nosemgrep: repo.javascript-unverified-tls
   const socket = connect({host, port, rejectUnauthorized:false, ...options})
   socket.heard = ''
   socket.on('error', () => {}).on('data', data => { socket.heard += data })

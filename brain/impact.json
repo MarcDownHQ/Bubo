@@ -1,0 +1,5 @@
+{
+  "brain/architecture/transport.md": ["docs/PROTOCOL.md", "desktop/wire.blood", "android/core/src/main/java/*/Wire.java"],
+  "brain/features/casting.md": ["extension/lib/capture.ts", "android/phone/src/main/java/*/AppSource.java", "nightglass/plugin/src/lib.rs"],
+  "brain/architecture/checks.md": [".github/workflows/*.yml", ".repo/test", ".repo/lint", ".repo/scenario.py", "test/coverage/*", "mise-tasks/coverage"]
+}

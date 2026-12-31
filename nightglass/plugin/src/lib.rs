@@ -1,4 +1,4 @@
-use nightglass_plugin::http::{Request, send};
+use nightglass_plugin::http::{Request, Response, send};
 use nightglass_plugin::types::*;
 use nightglass_plugin::{Guest, export, sharing};
 
@@ -19,6 +19,46 @@ fn authorization(config: &Config) -> Result<(String, String), Error> {
         "Authorization".into(),
         format!("Bearer {}", key.to_ascii_lowercase()),
     ))
+}
+
+fn resolve(
+    config: Config,
+    channel: Channel,
+    send: impl FnOnce(&Request) -> Result<Response, Error>,
+) -> Result<Playback, Error> {
+    if channel.id != "live" || channel.stream != STREAM {
+        return Err(Error::BadResponse("Unknown Bubo channel".into()));
+    }
+    let headers = vec![authorization(&config)?];
+    let response = send(&Request {
+        url: "http://127.0.0.1:46982/status".into(),
+        method: "GET".into(),
+        headers: headers.clone(),
+        browser: None,
+        body: None,
+    })
+    .map_err(|_| Error::Network("Start bubo-nightglass receive on this computer.".into()))?;
+    match response.status {
+        200 => Ok(Playback {
+            url: STREAM.into(),
+            headers,
+            relay: Some(Relay {
+                browser: None,
+                filter: false,
+            }),
+            tracks: vec![],
+            chapters: vec![],
+            drm: None,
+        }),
+        204 => Err(Error::ActionRequired(Prompt {
+            message: "Ready to receive. Start casting to Nightglass from Bubo.".into(),
+            url: None,
+            code: None,
+            retry_in: Some(2),
+        })),
+        401 | 403 => Err(Error::AuthFailed),
+        code => Err(Error::Http(code)),
+    }
 }
 
 impl Guest for Bubo {
@@ -63,39 +103,7 @@ impl Guest for Bubo {
     }
 
     fn stream_url(config: Config, channel: Channel) -> Result<Playback, Error> {
-        if channel.id != "live" || channel.stream != STREAM {
-            return Err(Error::BadResponse("Unknown Bubo channel".into()));
-        }
-        let headers = vec![authorization(&config)?];
-        let response = send(&Request {
-            url: "http://127.0.0.1:46982/status".into(),
-            method: "GET".into(),
-            headers: headers.clone(),
-            browser: None,
-            body: None,
-        })
-        .map_err(|_| Error::Network("Start bubo-nightglass receive on this computer.".into()))?;
-        match response.status {
-            200 => Ok(Playback {
-                url: STREAM.into(),
-                headers,
-                relay: Some(Relay {
-                    browser: None,
-                    filter: false,
-                }),
-                tracks: vec![],
-                chapters: vec![],
-                drm: None,
-            }),
-            204 => Err(Error::ActionRequired(Prompt {
-                message: "Ready to receive. Start casting to Nightglass from Bubo.".into(),
-                url: None,
-                code: None,
-                retry_in: Some(2),
-            })),
-            401 | 403 => Err(Error::AuthFailed),
-            code => Err(Error::Http(code)),
-        }
+        resolve(config, channel, send)
     }
 
     fn catchup_url(_: Config, _: Channel, _: i64, _: i64) -> Result<Playback, Error> {
@@ -119,3 +127,7 @@ impl sharing::Guest for Bubo {
 }
 
 export!(Bubo, sharing);
+
+#[cfg(test)]
+#[path = "../../test/catalog.rs"]
+mod catalog;
