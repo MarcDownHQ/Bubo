@@ -5,8 +5,7 @@
 `./build.sh` checks, tests and packages everything except Nightglass into
 `dist/` with a `SHA256SUMS` file. `./nightglass/build.sh` adds the companion and
 the Wasm provider and needs the main build first. APKs use the local debug key
-unless the `BUBO_KEYSTORE` variables are set, see the
-[README](../README.md#switching-android-apps).
+unless there is a [release key](#release-key).
 
 ## Install
 
@@ -54,3 +53,27 @@ Releases need explicit authorization. Follow the
 [release skill](../.claude/skills/release/SKILL.md) and
 [DEC-20261228-749ed7](decisions/DEC-20261228-749ed7-release-bump-files.md) for the
 version files that move together. PR builds never hold signing material.
+
+### Release key
+
+One key signs both APKs. Android only updates an app to a build signed with the
+same key, so losing it means everyone has to uninstall and pair again.
+
+It lives on the maintainer's machine in `~/.config/bubo-release/`, which holds
+`bubo-release.keystore`, `keystore.password` and `keystore.properties`. The
+build reads the properties file, or the `BUBO_KEYSTORE`,
+`BUBO_KEYSTORE_PASSWORD`, `BUBO_KEY_ALIAS` and optional `BUBO_KEY_PASSWORD`
+variables, which take priority. With `BUBO_REQUIRE_RELEASE_KEY=1` the build
+stops if it finds neither. Keep the folder apart from `~/.config/bubo`, which
+can be deleted to reset the desktop helper.
+
+The `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and
+`ANDROID_KEY_ALIAS` repository secrets hold a copy for a release workflow. No
+workflow uses them yet, and GitHub cannot show them again, so they are not a
+backup.
+
+The certificate's SHA-256 fingerprint, as `apksigner verify --print-certs` shows it:
+
+```text
+68e9d5224f379ec61668fc333ad87329f385941102164e4e38b7a917b2c52fb3
+```
