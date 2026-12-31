@@ -101,7 +101,7 @@ public class MediaSourceTest {
             assertArrayEquals(new int[] {AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME},
                 config.getValue().getMatchingUsages());
             assertTrue(samples.await(5, TimeUnit.SECONDS));
-            verify(link).sample(Wire.AUDIO, true, 44000, new byte[] {1, 2});
+            verify(link).sample(Wire.AUDIO, true, 44000 - AudioEncoder.PRIMING_US, new byte[] {1, 2});
             verify(link).sample(Wire.VIDEO, true, 45000, new byte[] {8, 9, 10, 11});
             verify(display).setSurface(null);
             verify(display).setSurface(surface);

@@ -16,6 +16,8 @@ import org.json.JSONObject;
 final class AudioEncoder {
     static final int RATE = 48000, FRAME = 4, CHUNK = 1024 * FRAME;
     private static final String AAC_LC_48K_STEREO = "EZA=";
+    /** Android's AAC encoder puts 2048 samples of silence before the sound and does not report it. */
+    static final long PRIMING_US = 2048 * 1_000_000L / RATE;
 
     interface Sound { int read(ByteBuffer into, int size); }
 
@@ -51,7 +53,7 @@ final class AudioEncoder {
         }
         while ((index = codec.dequeueOutputBuffer(info, 0)) >= 0) {
             if (info.size > 0 && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0)
-                to.sample(Wire.AUDIO, true, info.presentationTimeUs, VideoEncoder.copy(codec.getOutputBuffer(index), info, null));
+                to.sample(Wire.AUDIO, true, info.presentationTimeUs - PRIMING_US, VideoEncoder.copy(codec.getOutputBuffer(index), info, null));
             codec.releaseOutputBuffer(index, false);
         }
     }
