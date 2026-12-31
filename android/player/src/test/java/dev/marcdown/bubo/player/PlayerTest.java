@@ -91,6 +91,27 @@ public class PlayerTest {
     }
 
     @Test
+    public void playsOutOfSightWithItsOwnVolume() {
+        Context context = RuntimeEnvironment.getApplication();
+        android.view.Surface surface = mock(android.view.Surface.class);
+        ExoPlayer player = mock(ExoPlayer.class);
+        when(player.getPlaybackParameters()).thenReturn(PlaybackParameters.DEFAULT);
+        when(player.getVolume()).thenReturn(.25f);
+        try (var builders = mockConstruction(ExoPlayer.Builder.class, withSettings().defaultAnswer(RETURNS_SELF),
+                 (b, c) -> when(b.build()).thenReturn(player))) {
+            Playback.Events events = mock(Playback.Events.class);
+            Playback playback = new Playback(context, surface, mock(RenderersFactory.class), spec(), events);
+            verify(player).setVideoSurface(surface);
+            verify(builders.constructed().get(0)).setAudioAttributes(any(), eq(false));
+            playback.volume(.25);
+            verify(player).setVolume(.25f);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));
+            verify(events).state(argThat(state -> state.optDouble("volume") == .25));
+            playback.release();
+        }
+    }
+
+    @Test
     public void livePlayerReportsProgressAndErrors() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
         Playback.Events events = mock(Playback.Events.class);

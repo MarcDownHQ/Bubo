@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.Surface;
 import android.view.SurfaceView;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
@@ -21,6 +22,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.DecoderCounters;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.RenderersFactory;
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
@@ -57,18 +59,28 @@ public final class Playback {
     private boolean ready;
 
     public Playback(Context context, SurfaceView surface, JSONObject spec, Events events) {
+        this(context, new ExoPlayer.Builder(context), context.getSystemService(AudioManager.class), spec, events);
+        player.setVideoSurfaceView(surface);
+    }
+
+    /** Plays into something other than this device's screen and speaker. */
+    public Playback(Context context, Surface surface, RenderersFactory renderers, JSONObject spec, Events events) {
+        this(context, new ExoPlayer.Builder(context, renderers), null, spec, events);
+        player.setVideoSurface(surface);
+    }
+
+    private Playback(Context context, ExoPlayer.Builder builder, AudioManager audio, JSONObject spec, Events events) {
+        this.audio = audio;
         this.spec = spec;
         this.events = events;
         live = spec.optBoolean("live");
-        audio = context.getSystemService(AudioManager.class);
-        player = new ExoPlayer.Builder(context)
+        player = builder
             .setLoadControl(new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(20_000, 50_000, live ? 150 : 700, live ? 250 : 1500)
                 .setPrioritizeTimeOverSizeThresholds(true).build())
             .setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), audio != null)
             .build();
-        player.setVideoSurfaceView(surface);
         player.addListener(new Player.Listener() {
             @Override public void onRenderedFirstFrame() {
                 Log.i(TAG, "firstFrameMs=" + (SystemClock.elapsedRealtime() - created));
@@ -154,13 +166,15 @@ public final class Playback {
     boolean paused() { return !player.getPlayWhenReady(); }
 
     public void volume(double level) {
-        int most = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        if (audio.isVolumeFixed()) player.setVolume((float) level);
-        else audio.setStreamVolume(AudioManager.STREAM_MUSIC, (int) Math.round(level * most), AudioManager.FLAG_SHOW_UI);
+        if (fixed()) player.setVolume((float) level);
+        else audio.setStreamVolume(AudioManager.STREAM_MUSIC,
+            (int) Math.round(level * audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), AudioManager.FLAG_SHOW_UI);
     }
 
+    private boolean fixed() { return audio == null || audio.isVolumeFixed(); }
+
     private double volume() {
-        return audio.isVolumeFixed() ? player.getVolume()
+        return fixed() ? player.getVolume()
             : (double) audio.getStreamVolume(AudioManager.STREAM_MUSIC) / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
     }
 
