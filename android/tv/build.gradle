@@ -24,16 +24,16 @@ android {
         versionName '2.0.0'
     }
     signingConfigs {
-        if (rootProject.ext.signingFile) release {
-            storeFile file(rootProject.ext.signingFile)
-            storePassword System.getenv('BUBO_KEYSTORE_PASSWORD')
-            keyAlias System.getenv('BUBO_KEY_ALIAS')
-            keyPassword System.getenv('BUBO_KEY_PASSWORD')
+        if (rootProject.ext.signing.storeFile) release {
+            storeFile file(rootProject.ext.signing.storeFile)
+            storePassword rootProject.ext.signing.storePassword
+            keyAlias rootProject.ext.signing.keyAlias
+            keyPassword rootProject.ext.signing.keyPassword
         }
     }
     dependenciesInfo { includeInApk = false }
     buildTypes {
-        release { signingConfig rootProject.ext.signingFile ? signingConfigs.release : signingConfigs.debug }
+        release { signingConfig rootProject.ext.signing.storeFile ? signingConfigs.release : signingConfigs.debug }
     }
 }
 

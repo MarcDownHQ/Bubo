@@ -5,7 +5,19 @@ plugins {
     id 'com.android.library' version '8.13.1' apply false
 }
 
-ext.signingFile = System.getenv('BUBO_KEYSTORE')
+ext.signing = new Properties()
+if (System.getenv('BUBO_KEYSTORE')) {
+    signing.storeFile = System.getenv('BUBO_KEYSTORE')
+    signing.storePassword = System.getenv('BUBO_KEYSTORE_PASSWORD') ?: ''
+    signing.keyAlias = System.getenv('BUBO_KEY_ALIAS') ?: ''
+    signing.keyPassword = System.getenv('BUBO_KEY_PASSWORD') ?: signing.storePassword
+} else {
+    def local = new File(System.getProperty('user.home'), '.config/bubo-release/keystore.properties')
+    if (local.exists()) local.withInputStream { signing.load(it) }
+}
+if (System.getenv('BUBO_REQUIRE_RELEASE_KEY') && !signing.storeFile) {
+    throw new GradleException('BUBO_REQUIRE_RELEASE_KEY is set but there is no release key')
+}
 
 subprojects {
     tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xlint:deprecation'] }

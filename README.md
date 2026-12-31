@@ -64,6 +64,6 @@ The phone app uses `dev.marcdown.bubo.phone` and the TV app uses `dev.marcdown.b
 
 Stop the old apps before opening the new ones. Pair your senders with the new TV app and reconnect Brave to the new phone app if you use browser casting.
 
-For future updates, keep the same app ID and signing key. The build uses your debug key unless you set `BUBO_KEYSTORE`, `BUBO_KEYSTORE_PASSWORD`, `BUBO_KEY_ALIAS` and `BUBO_KEY_PASSWORD`.
+For future updates, keep the same app ID and signing key. The build uses your debug key unless you set `BUBO_KEYSTORE`, `BUBO_KEYSTORE_PASSWORD` and `BUBO_KEY_ALIAS`, or keep a [release key](brain/operations.md#release-key) in `~/.config/bubo-release/`.
 
 [Protocol](docs/PROTOCOL.md) · [Security and privacy](docs/SECURITY.md) · [Design decisions](docs/DECISIONS.md) · [MIT licence](LICENSE)
