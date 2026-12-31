@@ -41,7 +41,7 @@ The earlier measurements below used one Linux computer with Android emulators an
 - A phone or computer with a VPN on
 - Battery savers of phone makers, which may stop long casts in the background
 - macOS and Windows
-- Real streaming sites with this version. The earlier experiments in `lab/` covered a few.
+- Real streaming sites with this version. The early browser experiments used a different sender and do not establish compatibility today.
 - Protected video on a real service
 
 ## Not built

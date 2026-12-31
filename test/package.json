@@ -1,6 +1,11 @@
 {
   "name": "bubo-test",
   "private": true,
-  "scripts": {"test": "node browser.cjs"},
-  "devDependencies": {"playwright-core": "1.66.1"}
+  "scripts": {
+    "test": "node browser.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "saxes": "6.0.0"
+  }
 }

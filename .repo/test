@@ -2,14 +2,14 @@
 set -euo pipefail
 unset RUSTUP_TOOLCHAIN
 
+npm ci --prefix test --no-audit --no-fund
+node --test test/coverage/*.test.cjs
 bash test/coverage/packages.sh
 node test/discovery.cjs
-npm ci --prefix test --no-audit --no-fund
 test/fixtures.sh
 node test/node_modules/playwright-core/cli.js install chromium --no-shell
 node test/browser.cjs "$(node -p 'require("./test/node_modules/playwright-core").chromium.executablePath()')"
 
 nightglass/test/pinned.sh nightglass/test.sh
-python3 -m unittest discover -s test/coverage
 bash test/coverage/collect.sh
-python3 test/coverage/report.py check
+node test/coverage/report.cjs check
