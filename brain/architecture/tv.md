@@ -4,6 +4,9 @@
 progress. `Session` is one connection. `Playback` wraps ExoPlayer. `ScreenActivity`
 draws, and reads the remote.
 
+The app supports Android 8. The service picks Conscrypt for TLS below Android 10,
+see [identity.md](identity.md#checking-a-peer).
+
 ## Admission
 
 - Only local addresses, at most 12 connections and four per address.

@@ -9,7 +9,7 @@ kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget
 android {
     namespace 'dev.marcdown.bubo.design'
     compileSdk 36
-    defaultConfig { minSdk 29 }
+    defaultConfig { minSdk 26 }
     buildFeatures { compose true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

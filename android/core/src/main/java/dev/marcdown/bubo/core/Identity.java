@@ -11,6 +11,7 @@ import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.Principal;
 import java.security.PrivateKey;
+import java.security.Provider;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.security.spec.ECGenParameterSpec;
@@ -31,12 +32,18 @@ public final class Identity {
     private final SSLContext context;
 
     public Identity(PrivateKey key, X509Certificate certificate) throws GeneralSecurityException {
+        this(key, certificate, null);
+    }
+
+    public Identity(PrivateKey key, X509Certificate certificate, Provider tls) throws GeneralSecurityException {
         fingerprint = fingerprint(certificate);
-        context = SSLContext.getInstance("TLSv1.3");
+        context = tls == null ? SSLContext.getInstance("TLSv1.3") : SSLContext.getInstance("TLSv1.3", tls);
         context.init(new KeyManager[]{new OwnKey(key, certificate)}, new TrustManager[]{new AnyPeer()}, null);
     }
 
-    public static synchronized Identity load() throws GeneralSecurityException, IOException {
+    public static Identity load() throws GeneralSecurityException, IOException { return load(null); }
+
+    public static synchronized Identity load(Provider tls) throws GeneralSecurityException, IOException {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         if (!store.containsAlias(ALIAS)) {
@@ -47,7 +54,7 @@ public final class Identity {
                 .build());
             generator.generateKeyPair();
         }
-        return new Identity((PrivateKey) store.getKey(ALIAS, null), (X509Certificate) store.getCertificate(ALIAS));
+        return new Identity((PrivateKey) store.getKey(ALIAS, null), (X509Certificate) store.getCertificate(ALIAS), tls);
     }
 
     public SSLServerSocket listen(InetSocketAddress address) throws IOException {

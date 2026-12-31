@@ -30,7 +30,7 @@ import org.robolectric.util.ReflectionHelpers;
 
 @org.robolectric.annotation.ConscryptMode(org.robolectric.annotation.ConscryptMode.Mode.OFF)
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 35, qualifiers = "w960dp-h540dp-land-television", shadows = LocalDiscovery.class)
+@Config(sdk = {26, 35}, qualifiers = "w960dp-h540dp-land-television", shadows = LocalDiscovery.class)
 public class ReceiverTest {
     private static void idle() { Shadows.shadowOf(Looper.getMainLooper()).idle(); }
     private static void until(BooleanSupplier ready) throws Exception {
