@@ -17,6 +17,10 @@ in the handshake callback and then compares fingerprints itself:
   wrong certificate fails the handshake. During pairing there is no pin yet.
 - **Nightglass** requires a file named after the fingerprint under `peers/`.
 
+On Android 8 and 9 the TV passes Conscrypt to `Identity.load`, because the system
+has no TLS 1.3 there. The checks above stay the same. The TV session tests run as
+Android 8 and Android 15.
+
 Removing one of these comparisons would silently trust anyone on the network.
 The tests replace the TV with another identity to catch it.
 

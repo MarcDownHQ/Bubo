@@ -7,6 +7,7 @@ Changes people using Bubo will notice. Versions follow
 
 The first public version.
 
+- Run Bubo TV on Android TV 8 or later. The phone app needs Android 10.
 - Cast a video from Brave or Chromium on Linux to Bubo TV without sharing the rest of the tab.
 - Cast from Brave on Android through the Bubo phone app.
 - Send a video file from the phone, or share one app on Android 14 or later.

@@ -1,6 +1,21 @@
 # What has been tested
 
-**No physical phone, TV or home network has been used yet.**
+**One phone and one TV have been used, on one home network.**
+
+## Real devices, 2026-12-31
+
+The TV was a TCL running Android 8.0 on 5 GHz Wi-Fi. The phone was a Galaxy A55 running Android 17. The computer ran Linux with Chromium. The browser rows used the TV app that added Android 8 support. The phone rows used an earlier trial build with the same Conscrypt version.
+
+| Check | Result |
+|---|---|
+| Discovery and pairing | The phone and the computer each found the TV and paired. Wrong codes were refused. |
+| Browser cast through the Blood helper | 1080p at about 30 frames per second, 0.3 to 0.4 s behind once settled. Some casts stalled once for about half a second in the first few seconds. |
+| Repeated browser casts | One cast failed to start and the cause was not found. Five casts in a row then worked. |
+| Video file from the phone | 30 frames per second, including 40 s with the phone locked |
+| Sharing one app | Only the chosen app appeared on the TV |
+| TV remote | Pause, resume, skip and stop worked for video. Stop worked for app sharing. |
+
+The longest cast lasted about 80 s. Sound quality and lip sync were not checked.
 
 ## Version 2, 2026-12-27
 
@@ -13,7 +28,7 @@
 | Phone app | An Android emulator paired with the test receiver by address and six-digit code. |
 | Android tests | Socket tests covered reconnect, keyframes, stale seek positions and stop. Compose tests covered TV selection, playback controls and deliberate approval with the TV remote. |
 
-The Android TV emulator went offline during installation. Playback through the v2 Android TV app and hardware decoder behavior still need device testing.
+The Android TV emulator went offline during installation.
 
 ## Version 1, 2026-12-25
 
@@ -33,11 +48,13 @@ The earlier measurements below used one Linux computer with Android emulators an
 | "Opens by itself when you cast" | The TV app opened from the home screen |
 | Pairing, refusal of wrong codes, removing a device | Work. Removing a device ends its connection at once. |
 | Hostile messages from an unpaired device | The TV app stays up |
-| Finding a TV on the network | Works between the two apps on one device. Not tested between devices. |
+| Finding a TV on the network | Works between the two apps on one device. |
 
 ## Not tested
 
-- A real phone, a real TV, Wi-Fi, and hardware encoding and decoding
+- A real TV with Android 9 or later. Version 1 ran on an Android TV 14 emulator.
+- Casting from Brave on a real phone
+- A cast longer than two minutes
 - A phone or computer with a VPN on
 - Battery savers of phone makers, which may stop long casts in the background
 - macOS and Windows

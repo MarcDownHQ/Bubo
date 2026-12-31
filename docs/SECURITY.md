@@ -30,5 +30,6 @@ Encoded picture and sound of the one source you picked, its size and format, the
 - An app that blocks screenshots shows black on the TV, but its sound can still be sent if that app allows audio capture.
 - Anyone who can use your unlocked phone or computer account can use its paired TVs. Remove a device on the TV under "Paired devices". That also ends its cast.
 - The desktop key is a file only your account can read. Phones and TVs keep theirs in the Android keystore.
+- On Android 8 and 9, encryption comes from the Conscrypt library inside the TV app. Fixes for it arrive with Bubo updates, not system updates.
 - Someone on your network can still get in the way, for example by announcing a false address for your TV. The cast then fails, and nothing is sent to them.
 - On the phone, the browser and the Bubo app talk without encryption inside the phone. An app that takes over that connection at the exact moment it opens could see the video. It could not get into the TV.

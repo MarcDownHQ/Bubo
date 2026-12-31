@@ -8,7 +8,7 @@ Cast a video to Android TV without sharing the rest of the tab. Your browser fet
 
 DRM and cross-origin restrictions can block capture. Bubo won't fall back to screen sharing.
 
-We've [tested Bubo](docs/TESTED.md) on Linux and Android emulators. We haven't tested on physical phones or TVs, over Wi-Fi or with a VPN. The desktop helper targets Linux.
+We've [tested Bubo](docs/TESTED.md) on Linux, one Android phone and one Android 8 TV over Wi-Fi. We haven't tested real streaming sites with this version, long casts or a VPN. The desktop helper targets Linux.
 
 See [Continuous integration](test/README.md#continuous-integration) for the automated checks and local verification commands.
 
@@ -18,7 +18,7 @@ Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.28, a 
 
 **Upgrading to v2?** Update the TV, senders and any Nightglass receivers together. They use `_bubo._tcp` for discovery and a new pairing label. On desktop, rerun `./dist/bubo-bridge install`, reload the extension and pair your TVs again. If Android installs a second copy, see [Switching Android apps](#switching-android-apps).
 
-Install `dist/bubo-tv.apk` on Android TV 10 or later. Open Bubo TV. Connect your phone or computer to the same network. If you use a VPN, allow local traffic. If discovery fails, choose “Add by address” and enter the address shown in Bubo TV.
+Install `dist/bubo-tv.apk` on Android TV 8 or later. Open Bubo TV. Connect your phone or computer to the same network. If you use a VPN, allow local traffic. If discovery fails, choose “Add by address” and enter the address shown in Bubo TV.
 
 ### Android phone
 
