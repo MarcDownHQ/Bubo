@@ -89,12 +89,12 @@ internal fun AppChooser(choices: List<App>, canRotate: Boolean, dismiss: () -> U
 internal fun SettingsDialog(
     devices: List<TvInfo>, browserOn: Boolean, linked: Boolean, dismiss: () -> Unit,
     select: (TvInfo) -> Unit, remove: (TvInfo) -> Unit, address: () -> Unit,
-    switch: (Boolean) -> Unit, disconnect: () -> Unit
+    switch: (Boolean) -> Unit, disconnect: () -> Unit, nightglass: () -> Unit
 ) {
     Dialog(onDismissRequest = dismiss) {
         Surface(shape = RoundedCornerShape(24.dp)) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(14.dp)) {
-                TvChoices(devices, select, remove, address)
+                TvChoices(devices, select, remove, address, nightglass)
                 HorizontalDivider()
                 BrowserSwitch(browserOn, switch)
                 if (linked) TextButton(disconnect) { Text(stringResource(R.string.browser_forget)) }
@@ -120,7 +120,9 @@ internal fun BrowserSwitch(on: Boolean, switch: (Boolean) -> Unit) {
 }
 
 @Composable
-internal fun TvChoices(devices: List<TvInfo>, select: (TvInfo) -> Unit, remove: (TvInfo) -> Unit, address: () -> Unit) {
+internal fun TvChoices(
+    devices: List<TvInfo>, select: (TvInfo) -> Unit, remove: (TvInfo) -> Unit, address: () -> Unit, nightglass: () -> Unit
+) {
     Text(stringResource(R.string.tvs), style = MaterialTheme.typography.titleLarge)
     if (devices.isEmpty()) Hint(R.string.tvs_none)
     for (device in devices) {
@@ -149,6 +151,29 @@ internal fun TvChoices(devices: List<TvInfo>, select: (TvInfo) -> Unit, remove: 
         Icon(Icons.Default.Add, null)
         Text(stringResource(R.string.tv_address))
     }
+    if (devices.none { it.setup != null }) TextButton(nightglass) {
+        Icon(Icons.Default.Add, null)
+        Text(stringResource(R.string.nightglass_add))
+    }
+}
+
+@Composable
+internal fun NightglassGuide(setup: String, dismiss: () -> Unit, done: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.nightglass_add)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+                Hint(R.string.nightglass_help)
+                Text(stringResource(R.string.nightglass_install))
+                Text(stringResource(R.string.nightglass_source))
+                Text(setup, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(stringResource(R.string.nightglass_open))
+            }
+        },
+        confirmButton = { Button(done) { Text(stringResource(R.string.done)) } },
+        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 
 @Composable

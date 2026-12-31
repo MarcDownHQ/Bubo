@@ -19,10 +19,13 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import androidx.annotation.OptIn;
+import androidx.media3.common.util.UnstableApi;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import dev.marcdown.bubo.core.Identity;
 import dev.marcdown.bubo.core.Link;
+import dev.marcdown.bubo.core.Outlet;
 import dev.marcdown.bubo.core.Peers;
 import org.json.JSONObject;
 
@@ -150,7 +153,8 @@ public final class CastService extends Service {
             return null;
         }
         try {
-            Link link = new Link(Identity.load(), name(this), Tvs.of(this).dialer(peer.id()));
+            Outlet link = Nightglass.is(peer) ? nightglass(source)
+                : new Link(Identity.load(), name(this), Tvs.of(this).dialer(peer.id()));
             Cast next = cast = new Cast(this, link, peer, source, browser);
             ended = null;
             awake.acquire(LONGEST_MS);
@@ -164,6 +168,13 @@ public final class CastService extends Service {
             fail("error");
             return null;
         }
+    }
+
+    /** A shared app is already one unbroken stream. Anything else has to be made into one. */
+    @OptIn(markerClass = UnstableApi.class)
+    private Outlet nightglass(Source source) {
+        Nightglass server = Nightglass.open(settings(this));
+        return source instanceof AppSource ? server : new Relay(this, server);
     }
 
     void finished(Cast old, String reason) {

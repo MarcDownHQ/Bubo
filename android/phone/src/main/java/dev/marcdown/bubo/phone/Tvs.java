@@ -2,6 +2,8 @@ package dev.marcdown.bubo.phone;
 
 import android.content.Context;
 import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.nsd.NsdManager;
@@ -9,6 +11,7 @@ import android.net.nsd.NsdServiceInfo;
 import android.os.Handler;
 import android.os.Looper;
 import java.io.IOException;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -75,7 +78,7 @@ final class Tvs {
     List<Tv> list() {
         List<Tv> list = new ArrayList<>();
         synchronized (seen) {
-            for (Peers.Peer peer : peers.all()) list.add(new Tv(peer.id(), peer.name, true, seenId(peer.id()) != null));
+            for (Peers.Peer peer : peers.all()) list.add(new Tv(peer.id(), peer.name, true, Nightglass.is(peer) || seenId(peer.id()) != null));
             for (Seen each : seen.values()) if (peers.find(each.id) == null) list.add(new Tv(each.id, each.name, false, true));
         }
         return list;
@@ -147,6 +150,15 @@ final class Tvs {
             socket.close();
             throw e;
         }
+    }
+
+    /** This phone's own address on the local network, as another device would type it. */
+    String address() {
+        Network local = localNetwork();
+        LinkProperties link = local == null ? null : context.getSystemService(ConnectivityManager.class).getLinkProperties(local);
+        if (link != null) for (LinkAddress each : link.getLinkAddresses())
+            if (each.getAddress() instanceof Inet4Address && Lan.local(each.getAddress())) return each.getAddress().getHostAddress();
+        return null;
     }
 
     // A VPN takes over the default route, so the TV is reached through Wi-Fi or Ethernet directly when Android allows it.

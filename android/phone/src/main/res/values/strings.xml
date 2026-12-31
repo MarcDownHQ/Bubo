@@ -17,6 +17,16 @@
     <string name="tv_away">Not seen on the network</string>
     <string name="tv_address">Add by address</string>
     <string name="tv_address_help">The address is shown on the TV, for example 192.168.1.20.</string>
+    <string name="nightglass">Nightglass</string>
+    <string name="nightglass_add">Use Nightglass on a TV</string>
+    <string name="nightglass_help">For a TV that has Nightglass but not Bubo TV. Both devices need the same Wi-Fi.</string>
+    <string name="nightglass_install">1. Download bubo.wasm from the Bubo release page. In Nightglass on the TV, open Sources, Plugins, Send from phone and pick it.</string>
+    <string name="nightglass_source">2. Add a Bubo source with this address and code:</string>
+    <string name="nightglass_open">3. Open the Bubo Cast channel, then start casting here.</string>
+    <string name="nightglass_setup">Address %1$s · Code %2$s</string>
+    <string name="nightglass_offline">Connect to Wi-Fi to see the address</string>
+    <string name="nightglass_waiting">Open the Bubo Cast channel in Nightglass on the TV.</string>
+    <string name="done">Done</string>
     <string name="tv_remove">Remove %1$s?</string>
     <string name="tv_remove_help">You will need to pair it again before casting to it.</string>
     <string name="remove">Remove</string>

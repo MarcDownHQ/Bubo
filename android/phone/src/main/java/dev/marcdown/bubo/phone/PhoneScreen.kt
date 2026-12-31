@@ -47,7 +47,7 @@ internal fun PhoneScreen(
     playback: PlaybackInfo?, notice: String?, devices: List<TvInfo>, selected: String,
     browserOn: Boolean, linked: Boolean, select: (TvInfo) -> Unit, remove: (TvInfo) -> Unit,
     address: (String) -> Unit, pickFile: () -> Unit, share: () -> Unit, switchBrowser: (Boolean) -> Unit,
-    disconnect: () -> Unit, stop: () -> Unit
+    disconnect: () -> Unit, stop: () -> Unit, nightglass: () -> Unit = {}
 ) {
     var manage by remember { mutableStateOf(false) }
     var manual by remember { mutableStateOf(false) }
@@ -74,11 +74,11 @@ internal fun PhoneScreen(
                         .padding(14.dp))
                 }
                 if (playback != null) {
-                    key(playback.session) { Remote(playback, stop) }
+                    key(playback.session) { Remote(playback, tv?.setup, stop) }
                 } else {
                     NightSky(Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(20.dp)))
                     if (tv == null) {
-                        TvChoices(devices, select, { removing = it }, { manual = true })
+                        TvChoices(devices, select, { removing = it }, { manual = true }, nightglass)
                     } else {
                         Row(
                             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = stringResource(R.string.tvs)) {
@@ -93,6 +93,7 @@ internal fun PhoneScreen(
                             Icon(Icons.Default.ArrowDropDown, stringResource(R.string.tvs),
                                 Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape).padding(5.dp))
                         }
+                        tv.setup?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         Button(onClick = pickFile, Modifier.fillMaxWidth().heightIn(min = 60.dp), shape = RoundedCornerShape(16.dp)) {
                             Icon(Icons.Default.PlayArrow, null)
                             Text(stringResource(R.string.file), Modifier.padding(start = 10.dp), fontSize = 17.sp)
@@ -116,7 +117,7 @@ internal fun PhoneScreen(
     if (manage) SettingsDialog(
         devices, browserOn, linked, { manage = false },
         { manage = false; select(it) }, { removing = it }, { manage = false; manual = true },
-        switchBrowser, disconnect
+        switchBrowser, disconnect, { manage = false; nightglass() }
     )
     if (manual) AddressDialog({ manual = false }) { manual = false; address(it) }
     removing?.let { toRemove ->
@@ -156,7 +157,7 @@ internal fun Glyph(data: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Remote(info: PlaybackInfo, stop: () -> Unit) {
+private fun Remote(info: PlaybackInfo, setup: String?, stop: () -> Unit) {
     val paused = info.state == "paused"
     Column {
         Status(when (info.state) {
@@ -166,6 +167,10 @@ private fun Remote(info: PlaybackInfo, stop: () -> Unit) {
             else -> R.string.now_label
         }, info.state == "playing")
         Title(info.tv)
+        if (setup != null && info.state == "buffering") {
+            Hint(R.string.nightglass_waiting)
+            Text(setup, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
     val resolver = LocalContext.current.contentResolver
     val cover by produceState<ImageBitmap?>(null, info.session) {
