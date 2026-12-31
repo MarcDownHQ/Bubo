@@ -12,6 +12,6 @@ The first public version.
 - Cast from Brave on Android through the Bubo phone app.
 - Send a video file from the phone, or share one app on Android 14 or later.
 - Pause, skip and stop with the TV remote.
-- Cast from the phone to Nightglass on a TV that does not have Bubo TV, with the Bubo plugin.
+- Cast from the phone or a Linux browser to Nightglass on a TV that does not have Bubo TV, with the Bubo plugin.
 - Cast live channels from Nightglass on Linux to Bubo TV.
 - Pair each device once with a six-digit code. Connections are encrypted and stay on your network.

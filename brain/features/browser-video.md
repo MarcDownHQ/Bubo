@@ -20,6 +20,10 @@ is behind and shrinks to a small chip after 5 s. Stopping restores the video's
 sound. Leaving the page ends the cast. If the site loads another video into the
 same player, the cast ends and asks for a new press.
 
+A cast to Nightglass pauses the video until the TV opens the channel and whenever it
+leaves. The remote cannot control it. Quality stays the same, and later sizes are
+fitted into the first one.
+
 Picture quality follows the network between 1 and 8 Mbps. See
 [slow networks](../architecture/transport.md#slow-networks).
 

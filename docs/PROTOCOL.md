@@ -61,5 +61,7 @@ A live sender that falls 1.2 s behind drops to the next keyframe and lowers its 
 
 The local browser bridge stays at version 1. The extension and the helper or phone app exchange JSON with the same message names. Samples are `v` and `a` messages with base64 data.
 
+The desktop helper adds two messages for [Nightglass on a TV](../nightglass/README.md). `nightglass` asks for this computer's addresses and code. `fill` asks the page to encode its last picture again, so that a paused video keeps a live stream going.
+
 - **Desktop:** The extension connects to the native messaging host `dev.marcdown.bubo.bridge`. The browser starts the helper, and only the published extension ID may connect.
 - **Android:** a WebSocket on `127.0.0.1:46981`. The user links the browser once by comparing a code. The app then gives it a random 256-bit key, and both sides prove they know it with HMAC-SHA-256 over fresh nonces on every connection. This matters because any Android app can open a loopback port or connect to one.
