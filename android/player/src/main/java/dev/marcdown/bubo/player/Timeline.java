@@ -1,4 +1,4 @@
-package dev.marcdown.bubo.tv;
+package dev.marcdown.bubo.player;
 
 /** Maps sender timestamps to a player timeline that starts at zero and, when live, never has holes. */
 final class Timeline {

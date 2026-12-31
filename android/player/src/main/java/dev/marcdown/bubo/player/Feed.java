@@ -1,4 +1,4 @@
-package dev.marcdown.bubo.tv;
+package dev.marcdown.bubo.player;
 
 import android.net.Uri;
 import android.util.Base64;

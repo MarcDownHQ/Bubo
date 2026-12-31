@@ -1,0 +1,24 @@
+plugins { id 'com.android.library' }
+
+android {
+    namespace 'dev.marcdown.bubo.player'
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+    testOptions { unitTests.includeAndroidResources = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+configurations.matching { it.name.endsWith('UnitTestRuntimeClasspath') }.configureEach {
+    exclude group: 'org.conscrypt', module: 'conscrypt-android'
+}
+
+dependencies {
+    api project(':core')
+    api 'androidx.media3:media3-exoplayer:1.9.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

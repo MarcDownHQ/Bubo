@@ -1,4 +1,4 @@
-package dev.marcdown.bubo.tv;
+package dev.marcdown.bubo.player;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;

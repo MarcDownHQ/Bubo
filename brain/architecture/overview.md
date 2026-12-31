@@ -41,7 +41,8 @@ never told which site a video came from.
 ## Shared Android code
 
 `core` holds the protocol, identity, pairing and the sender's `Link`. `design`
-holds the Flight artwork. `phone` and `tv` depend on both and not on each other.
+holds the Flight artwork. `player` turns received samples into picture and sound.
+`phone` and `tv` depend on all three and not on each other.
 
 ## Sources
 

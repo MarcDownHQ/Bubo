@@ -7,7 +7,7 @@
   "brain/architecture/extension.md": ["extension/entrypoints/*.ts", "extension/lib/capture.ts", "extension/lib/companion.ts", "extension/wxt.config.ts"],
   "brain/architecture/desktop-bridge.md": ["desktop/*.blood", "desktop/native/*"],
   "brain/architecture/phone.md": ["android/phone/src/main/java/*/CastService.java", "android/phone/src/main/java/*/Cast.java", "android/phone/src/main/java/*/Tvs.java", "android/phone/src/main/java/*/Bridge.java", "android/phone/src/main/AndroidManifest.xml"],
-  "brain/architecture/tv.md": ["android/tv/src/main/java/*/*.java", "android/tv/src/main/java/*/MediaBinding.kt", "android/tv/src/main/AndroidManifest.xml"],
+  "brain/architecture/tv.md": ["android/tv/src/main/java/*/*.java", "android/player/src/main/java/*/*.java", "android/tv/src/main/java/*/MediaBinding.kt", "android/tv/src/main/AndroidManifest.xml"],
   "brain/architecture/nightglass.md": ["nightglass/plugin/src/lib.rs", "nightglass/companion/src/*"],
   "brain/architecture/checks.md": [".github/workflows/*.yml", ".repo/*", "test/coverage/*", "mise-tasks/*"],
   "brain/features/casting.md": ["docs/SECURITY.md", "extension/lib/capture.ts", "android/phone/src/main/java/*/AppSource.java", "android/phone/src/main/java/*/FileSource.java"],
@@ -15,5 +15,5 @@
   "brain/features/phone-files.md": ["android/phone/src/main/java/*/FileSource.java"],
   "brain/features/app-sharing.md": ["android/phone/src/main/java/*/AppSource.java", "android/phone/src/main/java/*/LandscapeLock.java", "test/app-share.cjs"],
   "brain/features/pairing.md": ["desktop/pair.blood", "android/phone/src/main/java/*/Pairer.java", "android/tv/src/main/java/*/ReceiverScreen.kt"],
-  "brain/features/playback.md": ["extension/lib/words.ts", "android/tv/src/main/java/*/ScreenActivity.kt", "android/tv/src/main/java/*/Playback.java"]
+  "brain/features/playback.md": ["extension/lib/words.ts", "android/tv/src/main/java/*/ScreenActivity.kt", "android/player/src/main/java/*/Playback.java"]
 }

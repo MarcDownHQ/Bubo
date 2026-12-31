@@ -54,9 +54,9 @@ users see the generic error.
 ## Sources
 
 - [Remote keys](../../android/tv/src/main/java/dev/marcdown/bubo/tv/ScreenActivity.kt)
-- [Playback](../../android/tv/src/main/java/dev/marcdown/bubo/tv/Playback.java)
+- [Playback](../../android/player/src/main/java/dev/marcdown/bubo/player/Playback.java)
 - [Phone controls](../../android/phone/src/main/java/dev/marcdown/bubo/phone/Cast.java)
 - [Phone messages](../../android/phone/src/main/java/dev/marcdown/bubo/phone/MainActivity.kt)
 - [Extension messages](../../extension/lib/words.ts)
 - [Desktop reasons](../../desktop/wire.blood)
-- [Player tests](../../android/tv/src/test/java/dev/marcdown/bubo/tv/PlayerTest.java)
+- [Player tests](../../android/player/src/test/java/dev/marcdown/bubo/player/PlayerTest.java)

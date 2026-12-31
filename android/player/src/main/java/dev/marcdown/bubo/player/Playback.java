@@ -1,4 +1,4 @@
-package dev.marcdown.bubo.tv;
+package dev.marcdown.bubo.player;
 
 import android.content.Context;
 import android.media.AudioManager;
@@ -32,8 +32,8 @@ import java.util.TreeSet;
 
 /** Plays one cast. Everything except add() and end() runs on the main thread. */
 @UnstableApi
-final class Playback {
-    interface Events {
+public final class Playback {
+    public interface Events {
         void state(JSONObject state);
         void size(VideoSize size);
         void waiting(boolean waiting, boolean paused);
@@ -56,7 +56,7 @@ final class Playback {
     private int ticks;
     private boolean ready;
 
-    Playback(Context context, SurfaceView surface, JSONObject spec, Events events) {
+    public Playback(Context context, SurfaceView surface, JSONObject spec, Events events) {
         this.spec = spec;
         this.events = events;
         live = spec.optBoolean("live");
@@ -109,9 +109,9 @@ final class Playback {
         }
     }
 
-    static JSONObject capabilities() { return Decoders.capabilities; }
+    public static JSONObject capabilities() { return Decoders.capabilities; }
 
-    static boolean supported(JSONObject spec) {
+    public static boolean supported(JSONObject spec) {
         JSONObject video = spec.optJSONObject("video"), audio = spec.optJSONObject("audio");
         return video != null && video.optString("mime").startsWith("video/") && decodes(video)
             && (audio == null || audio.optString("mime").startsWith("audio/") && decodes(audio));
@@ -135,25 +135,25 @@ final class Playback {
         player.prepare();
     }
 
-    synchronized boolean add(long current, Wire.Frame frame) {
+    public synchronized boolean add(long current, Wire.Frame frame) {
         return current != generation || feed.add(frame);
     }
 
-    synchronized void end(long current) { if (current == generation) feed.end(); }
+    public synchronized void end(long current) { if (current == generation) feed.end(); }
 
-    synchronized void flush(long next) {
+    public synchronized void flush(long next) {
         if (next <= generation) return;
         generation = next;
         load();
     }
 
-    void pause() { player.pause(); }
+    public void pause() { player.pause(); }
 
-    void resume() { player.play(); }
+    public void resume() { player.play(); }
 
     boolean paused() { return !player.getPlayWhenReady(); }
 
-    void volume(double level) {
+    public void volume(double level) {
         int most = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         if (audio.isVolumeFixed()) player.setVolume((float) level);
         else audio.setStreamVolume(AudioManager.STREAM_MUSIC, (int) Math.round(level * most), AudioManager.FLAG_SHOW_UI);
@@ -189,7 +189,7 @@ final class Playback {
         return state;
     }
 
-    void release() {
+    public void release() {
         main.removeCallbacksAndMessages(null);
         Log.i(TAG, state(player.getCurrentPosition() * 1000).toString());
         player.release();

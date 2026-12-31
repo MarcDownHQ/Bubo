@@ -16,6 +16,7 @@ import dev.marcdown.bubo.core.Identity;
 import dev.marcdown.bubo.core.Pairing;
 import dev.marcdown.bubo.core.Peers;
 import dev.marcdown.bubo.core.Wire;
+import dev.marcdown.bubo.player.Playback;
 import org.json.JSONObject;
 
 /** One connected sender. Until it is paired, the only thing it can do is ask to pair. */

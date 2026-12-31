@@ -1,4 +1,4 @@
-package dev.marcdown.bubo.tv;
+package dev.marcdown.bubo.player;
 
 /** Keeps a live cast close to the sender: plays slightly faster when behind, buffers more after a stall. */
 final class Pace {

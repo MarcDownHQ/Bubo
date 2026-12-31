@@ -1,4 +1,4 @@
-package dev.marcdown.bubo.tv;
+package dev.marcdown.bubo.player;
 
 import java.util.ArrayList;
 import java.util.Arrays;
