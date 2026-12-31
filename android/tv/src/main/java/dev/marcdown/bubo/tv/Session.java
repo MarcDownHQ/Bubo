@@ -107,6 +107,7 @@ final class Session implements Runnable {
             socket.setSoTimeout(PAIRING_MS);
             expect("confirm");
             service.confirmPairing();
+            sender.execute(() -> abandoned(answer));
             if (answer.get(PAIRING_MS, TimeUnit.MILLISECONDS)) {
                 service.peers.save(new Peers.Peer(fingerprint, name, "", 0));
                 paired = true;
@@ -117,6 +118,11 @@ final class Session implements Runnable {
         } finally {
             service.endPairing(this, paired);
         }
+    }
+
+    private void abandoned(CompletableFuture<Boolean> answer) {
+        try { wire.read(); } catch (IOException ignored) {}
+        answer.completeExceptionally(new IOException("Sender left"));
     }
 
     synchronized boolean bind(Session stream, String requested) {

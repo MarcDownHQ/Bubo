@@ -263,6 +263,10 @@ public class ReceiverTest {
         }
     }
 
+    private static PairRequest pairing(ScreenActivity screen) {
+        return ReflectionHelpers.callInstanceMethod(screen, "getPairing");
+    }
+
     private static void requestPairing(Wire wire) throws Exception {
         byte[] ours = Pairing.nonce();
         wire.send("pair", "commit", Base64.getEncoder().encodeToString(Pairing.sha256(ours)));
@@ -293,6 +297,31 @@ public class ReceiverTest {
                     }
                     until(() -> ReflectionHelpers.getField(service, "answer") == null);
                     ReflectionHelpers.setField(service, "quietUntil", 0L);
+                }
+            }
+        } finally {
+            controller.destroy();
+        }
+    }
+
+    @Test
+    public void senderLeavingDuringConsentFreesTheReceiver() throws Exception {
+        var controller = Robolectric.buildService(ReceiverService.class);
+        try (DeviceKeys keys = new DeviceKeys()) {
+            ReceiverService service = controller.create().get();
+            until(() -> LocalDiscovery.advertised != null);
+            Identity identity = Identity.load();
+            try (var screen = Robolectric.buildActivity(ScreenActivity.class).setup()) {
+                try (Wire wire = connect(identity, service, null)) {
+                    requestPairing(wire);
+                    until(() -> pairing(screen.get()) != null && pairing(screen.get()).getMatches());
+                }
+                until(() -> pairing(screen.get()) == null);
+                assertTrue(service.peers.all().isEmpty());
+                ReflectionHelpers.setField(service, "quietUntil", 0L);
+                try (Wire wire = connect(identity, service, null)) {
+                    requestPairing(wire);
+                    until(() -> pairing(screen.get()) != null);
                 }
             }
         } finally {

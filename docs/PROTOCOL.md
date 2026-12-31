@@ -37,7 +37,7 @@ A JSON message may hold at most 64 brackets, because Android's parser overflows 
 | 5 | `confirm` | enables Allow |
 | 6 | | user presses Allow, then `paired` |
 
-The code is the first 32 bits of `SHA-256("bubo pairing 1" + sender fingerprint + TV fingerprint + Ns + Nt)`, modulo 1,000,000. Someone in the middle has different fingerprints on each side, and the commitment stops them from searching for nonces that give the same code. They get one chance in a million per attempt. Typing the code protects the sender from a false TV. Pressing Allow protects the TV from an unwanted sender. Pairing only works while the TV app is on screen.
+The code is the first 32 bits of `SHA-256("bubo pairing 1" + sender fingerprint + TV fingerprint + Ns + Nt)`, modulo 1,000,000. Someone in the middle has different fingerprints on each side, and the commitment stops them from searching for nonces that give the same code. They get one chance in a million per attempt. Typing the code protects the sender from a false TV. Pressing Allow protects the TV from an unwanted sender. Pairing only works while the TV app is on screen. After `confirm` the sender stays silent. The TV withdraws the request if the sender disconnects or sends anything before the answer.
 
 ## Casting
 
