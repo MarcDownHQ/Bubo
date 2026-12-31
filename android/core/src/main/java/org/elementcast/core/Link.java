@@ -50,7 +50,7 @@ public final class Link {
     private JSONObject spec;
     private Events events;
     private boolean live, done, skipping, connected, stopping;
-    private long backlog, position;
+    private long backlog, position, generation;
     private Wire wire;
 
     public Link(Identity identity, String name, Dialer dialer) {
@@ -64,8 +64,11 @@ public final class Link {
         final Wire wire;
         final String fingerprint, tv;
         final boolean paired;
+        final JSONObject capabilities;
 
-        Session(String expected) throws IOException {
+        Session(String expected) throws IOException { this(expected, null); }
+
+        Session(String expected, String token) throws IOException {
             Socket plain;
             try { plain = dialer.dial(); } catch (IOException e) { throw new Failure("unreachable"); }
             try {
@@ -76,12 +79,14 @@ public final class Link {
                 wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
                 fingerprint = Identity.peer(socket);
                 if (expected != null && !fingerprint.equals(expected)) throw new Failure("identity");
-                wire.send("hello", "v", Wire.VERSION, "name", name);
+                if (token == null) wire.send("hello", "v", Wire.TRANSPORT, "name", name);
+                else wire.send("hello", "v", Wire.TRANSPORT, "media", token);
                 Wire.Frame hello = wire.read();
                 if (!hello.kind().equals("hello")) throw new Failure(hello.kind().equals("stopped") ? hello.json.optString("reason") : "unreachable");
-                if (hello.json.optInt("v") != Wire.VERSION) throw new Failure("version");
+                if (hello.json.optInt("v") != Wire.TRANSPORT) throw new Failure("version");
                 tv = hello.json.optString("name", "TV");
                 paired = hello.json.optBoolean("paired");
+                capabilities = hello.json.optJSONObject("capabilities");
             } catch (IOException e) {
                 plain.close();
                 throw e;
@@ -124,6 +129,17 @@ public final class Link {
         try { return Base64.getDecoder().decode(json.optString(field)); } catch (IllegalArgumentException e) { throw new Failure("error"); }
     }
 
+    static boolean supports(JSONObject capabilities, JSONObject spec, String kind) {
+        if (capabilities == null || !spec.has(kind)) return true;
+        org.json.JSONArray codecs = capabilities.optJSONArray(kind);
+        if (codecs == null) return true;
+        JSONObject track = spec.optJSONObject(kind);
+        if (track == null) return false;
+        String mime = track.optString("mime");
+        for (int i = 0; i < codecs.length(); i++) if (mime.equalsIgnoreCase(codecs.optString(i))) return true;
+        return false;
+    }
+
     public void cast(String fingerprint, JSONObject spec, Events events) {
         this.spec = spec;
         this.events = events;
@@ -137,16 +153,22 @@ public final class Link {
         boolean started = false;
         long deadline = 0;
         while (true) {
-            Session session = null;
+            Session session = null, stream = null;
             try {
                 session = new Session(fingerprint);
                 dialer.verified();
                 if (!session.paired) throw new Failure("unpaired");
+                if (!supports(session.capabilities, spec, "video") || !supports(session.capabilities, spec, "audio"))
+                    throw new Failure("unsupported");
                 session.wire.send("start", "spec", spec);
-                expect(session.wire, "ready");
+                String token = expect(session.wire, "ready").optString("session");
+                if (token.isEmpty()) throw new Failure("version");
+                stream = new Session(fingerprint, token);
+                if (!stream.paired) throw new Failure("unpaired");
                 synchronized (this) {
                     if (done) break;
                     wire = session.wire;
+                    generation = 0;
                     connected = true;
                     urgent.clear();
                     clear();
@@ -155,8 +177,9 @@ public final class Link {
                 if (started) events.restart(position); else events.ready();
                 started = true;
                 Wire current = session.wire;
-                Thread writer = new Thread(() -> write(current), "cast-writer");
-                writer.start();
+                Wire samples = stream.wire;
+                new Thread(() -> write(current, current, urgent), "cast-control").start();
+                new Thread(() -> write(current, samples, media), "cast-media").start();
                 while (true) {
                     Wire.Frame frame = current.read();
                     if (frame.type != Wire.JSON) throw new IOException("Unexpected media");
@@ -165,7 +188,10 @@ public final class Link {
                         synchronized (this) { done = true; }
                         break;
                     }
-                    if (frame.kind().equals("state")) synchronized (this) { position = frame.json.optLong("position", position); }
+                    if (frame.kind().equals("state")) synchronized (this) {
+                        if (frame.json.optLong("generation") != generation) continue;
+                        position = frame.json.optLong("position", position);
+                    }
                     events.message(frame.json);
                 }
             } catch (Failure e) {
@@ -186,6 +212,7 @@ public final class Link {
                     notifyAll();
                 }
                 if (session != null) session.wire.close();
+                if (stream != null) stream.wire.close();
             }
             synchronized (this) {
                 if (done || System.nanoTime() / 1_000_000 > deadline) break;
@@ -201,26 +228,28 @@ public final class Link {
         events.stopped(stopping ? "stopped" : reason);
     }
 
-    private void write(Wire target) {
+    private void write(Wire control, Wire target, Deque<Wire.Frame> queue) {
         try {
             while (true) {
                 Wire.Frame next;
                 synchronized (this) {
                     long until = System.nanoTime() / 1_000_000 + PING_MS;
-                    while (wire == target && urgent.isEmpty() && media.isEmpty()) {
+                    while (wire == control && queue.isEmpty()) {
                         long left = until - System.nanoTime() / 1_000_000;
-                        if (left <= 0) urgent.add(Wire.Frame.json(Wire.message("ping")));
+                        if (left <= 0) queue.add(Wire.Frame.json(Wire.message("ping")));
                         else wait(left);
                     }
-                    if (wire != target) return;
-                    next = urgent.isEmpty() ? media.poll() : urgent.poll();
+                    if (wire != control) return;
+                    next = queue.remove();
                     if (next.data != null) backlog -= next.data.length;
                     notifyAll();
                 }
                 target.write(next);
-                if (next.kind().equals("stop")) target.close();
+                if (next.kind().equals("stop")) break;
             }
         } catch (IOException | InterruptedException e) {
+            control.close();
+        } finally {
             target.close();
         }
     }
@@ -268,7 +297,10 @@ public final class Link {
         clear();
         skipping = true;
         position = pts;
-        send("flush");
+        Wire.Frame flush = Wire.Frame.json(Wire.message("flush", "generation", ++generation));
+        urgent.add(flush);
+        media.add(flush);
+        notifyAll();
     }
 
     public synchronized void end() {

@@ -1,45 +1,6 @@
 <resources>
-    <style name="App" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/signal</item>
-        <item name="colorOnPrimary">@color/on_signal</item>
-        <item name="colorSecondaryContainer">@color/raised</item>
-        <item name="colorOnSecondaryContainer">@color/ink</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/ink</item>
-        <item name="colorOnSurfaceVariant">@color/quiet</item>
-        <item name="colorSurfaceContainerHigh">@color/surface</item>
-        <item name="android:colorBackground">@color/surface</item>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/surface</item>
-        <item name="android:windowLightStatusBar">@bool/light</item>
-        <item name="materialAlertDialogTheme">@style/Dialog</item>
-    </style>
-    <style name="Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="buttonBarPositiveButtonStyle">@style/DialogButton</item>
-        <item name="buttonBarNegativeButtonStyle">@style/DialogButton</item>
-    </style>
-    <style name="DialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
-        <item name="android:textColor">@color/accent_text</item>
-    </style>
-    <style name="Heading">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">28dp</item>
-        <item name="android:layout_marginBottom">8dp</item>
-        <item name="android:textColor">@color/ink</item>
-        <item name="android:textSize">16sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-    </style>
-    <style name="Body">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/quiet</item>
-        <item name="android:textSize">15sp</item>
-    </style>
-    <style name="Action" parent="Widget.Material3.Button.TonalButton">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">56dp</item>
-        <item name="android:textSize">16sp</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="android:colorBackground">@color/surface</item>
     </style>
 </resources>

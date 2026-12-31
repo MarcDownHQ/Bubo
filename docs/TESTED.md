@@ -1,6 +1,23 @@
 # What has been tested
 
-Last run on 2026-12-25. **No physical phone, TV or home network has been used yet.** Everything below ran on one Linux computer with Android emulators, and both ends used software video codecs.
+**No physical phone, TV or home network has been used yet.**
+
+## Version 2, 2026-12-27
+
+| Check | Result |
+|---|---|
+| Brave and Chromium on Linux, through the Blood helper to the test TV | Both ran at 1080p30. Sound followed the picture by 25 ms in Brave and led by 18 ms in Chromium on the final runs. One earlier Chromium run exceeded the 80 ms limit under load. |
+| Extension | The toolbar started a cast to the saved TV. The website picker rejected transparent and covered controls. Blocked video sent nothing. |
+| Desktop transport | Paired with a fresh identity, reopened the store, refused an incompatible audio track and a replacement TV, recovered after media loss and stopped with a blocked media socket. |
+| Discovery | A Linux network namespace test found a UTF-8 TV name and handled withdrawal of the announcement. |
+| Phone app | An Android emulator paired with the test receiver by address and six-digit code. |
+| Android tests | Socket tests covered reconnect, keyframes, stale seek positions and stop. Compose tests covered TV selection, playback controls and deliberate approval with the TV remote. |
+
+The Android TV emulator went offline during installation. Playback through the v2 Android TV app and hardware decoder behavior still need device testing.
+
+## Version 1, 2026-12-25
+
+The earlier measurements below used one Linux computer with Android emulators and software video codecs.
 
 | Check | Result |
 |---|---|

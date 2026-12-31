@@ -1,0 +1,129 @@
+namespace bridge
+
+@repr(transparent) @derive(Copy)
+struct Socket { priv raw: u64 }
+
+@repr(transparent) @derive(Copy)
+struct Queue { priv raw: u64 }
+
+extern service Native {
+    fn home(path: [u8]) -> i32 = "bubo_home";
+    fn path(mut out: [u8]) -> u64 = "bubo_path";
+    fn lock() -> i32 = "bubo_lock";
+    fn unlock(fd: i32) = "bubo_unlock";
+    fn identity(mut out: [u8]) -> i32 = "bubo_identity";
+    fn discover(mut out: [u8]) -> u64 = "bubo_discover";
+    fn connect(addr: [u8], pin: [u8], mut out: [u8]) -> Option<Socket> = "bubo_connect";
+    fn error() -> i32 = "bubo_error";
+    fn read(conn: Socket, mut out: [u8]) -> u64 = "bubo_read";
+    fn write(conn: Socket, data: [u8]) -> i32 = "bubo_write";
+    fn poll(conn: Option<Socket>, timeout: i32) -> i32 = "bubo_poll";
+    fn close(conn: Socket) = "bubo_close";
+    fn queue(conn: Socket) -> Option<Queue> = "bubo_queue";
+    fn enqueue(queue: Queue, data: [u8], pts: u64) -> i32 = "bubo_enqueue";
+    fn join(queue: Queue) = "bubo_join";
+}
+
+bundle Host = { Native, std.sys.Stdio, std.sys.Fs, std.sys.Random, std.sys.Env }
+@derive(Copy, Show)
+enum Error { Eof, Protocol, Storage, Unreachable, Identity, Address, Lost, Version, Unpaired, Code, Cancelled, Timeout }
+
+fn reason(e: Error) -> str {
+    match e {
+        .Identity => "identity", .Address => "address", .Lost => "lost", .Version => "version",
+        .Unpaired => "unpaired", .Code => "code", .Cancelled => "cancelled", .Timeout => "timeout",
+        .Unreachable => "unreachable", _ => "error"
+    }
+}
+
+fn input(n: u64) -> std.bytes.Bytes needs { std.sys.Stdio } fails { Error } {
+    let buf = std.bytes.Bytes.new()
+    while buf.len() < n {
+        let remaining = n - buf.len()
+        if (std.sys.Stdio.read_in_max(mut buf, remaining) ?? 0) == 0 { fail .Eof }
+    }
+    buf
+}
+
+fn receive() -> str needs { std.sys.Stdio } fails { Error } {
+    let header = input(4)?
+    let len = std.bytes.load_u32_le(header, 0).to_u64()
+    if len == 0 || len > 16777216 { fail .Protocol }
+    input(len)?.to_str() ?? fail .Protocol
+}
+
+fn emit(json: str) needs { std.sys.Stdio } fails { Error } {
+    let msg = std.bytes.Bytes.new()
+    msg.push_u32_le(json.len().to_u32())
+    msg.push_str(json)
+    std.sys.Stdio.write_out(msg) ?? fail .Eof
+}
+
+fn packet(json: str) -> std.bytes.Bytes {
+    let msg = std.bytes.Bytes.new()
+    msg.push_u32_be((json.len() + 1).to_u32())
+    msg.push_byte(0)
+    msg.push_str(json)
+    msg
+}
+
+fn send(conn: Socket, json: str) needs { Native } fails { Error } {
+    if Native.write(conn, packet(json)) != 1 { fail .Lost }
+}
+
+fn read_exact(conn: Socket, n: u64) -> std.bytes.Bytes needs { Native } fails { Error } {
+    let buf = std.bytes.Bytes.new()
+    buf.resize(n, 0)
+    let offset = 0u64
+    while offset < n {
+        let got = Native.read(conn, mut buf.slice_mut(offset, n))
+        if got == 0 { fail .Lost }
+        offset += got
+    }
+    buf
+}
+
+fn payload_size(header: [u8]) -> u64 fails { Error } {
+    if header.len() != 5 || header[4] != 0 { fail .Protocol }
+    let len = std.bytes.load_u32_be(header, 0).to_u64()
+    if len < 3 || len > 262145 { fail .Protocol }
+    len - 1
+}
+
+fn read(conn: Socket) -> str needs { Native } fails { Error } {
+    let n = payload_size(read_exact(conn, 5)?)?
+    let json = read_exact(conn, n)?.to_str() ?? fail .Protocol
+    if field(json, "t") == "" { fail .Protocol }
+    json
+}
+
+fn field(msg: str, key: str) -> str {
+    let cursor = std.json.Cursor.new(msg).field(key) ?? return ""
+    cursor.as_str() ?? ""
+}
+
+fn number(msg: str, key: str) -> u64 {
+    try { std.json.Cursor.new(msg).field(key)?.as_u64()? } catch { std.json.Bad { .. } => 0 }
+}
+
+fn flag(msg: str, key: str) -> bool {
+    try { std.json.Cursor.new(msg).field(key)?.as_bool()? } catch { std.json.Bad { .. } => false }
+}
+
+fn dial(address: str, pin: [u8], mut fingerprint: [u8]) -> Socket needs { Native } fails { Error } {
+    let .Some(conn) = Native.connect(address, pin, mut fingerprint) else {
+        match Native.error() {
+            2 => fail .Identity,
+            3 => fail .Address,
+            _ => fail .Unreachable
+        }
+    }
+    conn
+}
+
+fn hello(conn: Socket, name: str) -> str needs { Native } fails { Error } {
+    send(conn, "{\"t\":\"hello\",\"v\":2,\"name\":${std.json.encode(name)}}")?
+    let response = read(conn)?
+    if field(response, "t") != "hello" || number(response, "v") != 2 { fail .Version }
+    response
+}

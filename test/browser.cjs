@@ -136,6 +136,19 @@ async function test() {
     console.log('sound after picture, ms', offset)
     assert.ok(Math.abs(offset) < 80, 'lip sync')
 
+    await open('video=sync')
+    const toolbar = await context.newPage()
+    await page.bringToFront()
+    await toolbar.goto(`chrome-extension://${id}/popup.html`)
+    const attached = once(tv, 'attached')
+    await toolbar.click('#cast')
+    const [direct] = await Promise.race([attached, page.waitForTimeout(8000).then(() => { throw Error('toolbar cast failed') })])
+    await page.waitForFunction(() => main.muted)
+    await stop(page)
+    await page.waitForFunction(() => !main.muted)
+    await page.waitForTimeout(300)
+    assert.ok(direct.stopped, 'toolbar starts a cast to the saved TV without a second picker')
+
     const count = tv.casts.length
     await open('denied=' + foreign.address().port)
     await page.click('#cast')

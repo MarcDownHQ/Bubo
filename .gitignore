@@ -4,6 +4,8 @@ __pycache__/
 node_modules/
 .local-lab/
 .gradle/
+.kotlin/
+/.build-*/
 build/
 dist/
 local.properties

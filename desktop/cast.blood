@@ -1,0 +1,144 @@
+namespace bridge
+
+fn clean(msg: str) -> str fails { Error } {
+    try {
+        let spec = std.json.Cursor.new(msg).field("spec")?
+        let video = spec.field("video")?
+        let width = video.field("width")?.as_u64()?
+        let height = video.field("height")?.as_u64()?
+        if width == 0 || height == 0 || width > 16384 || height > 16384 { fail .Protocol }
+        let audio = ""
+        if spec.get_field("audio")?.is_some() {
+            let sound = spec.field("audio")?
+            let rate = sound.field("rate")?.as_u64()?
+            let channels = sound.field("channels")?.as_u64()?
+            if rate != 48000 || channels != 2 { fail .Protocol }
+            audio = ",\"audio\":{\"mime\":\"audio/opus\",\"rate\":48000,\"channels\":2}"
+        }
+        "{\"t\":\"start\",\"spec\":{\"live\":true,\"video\":{\"mime\":\"video/avc\",\"width\":$width,\"height\":$height}$audio}}"
+    } catch { _ => fail .Protocol }
+}
+
+priv fn sample(q: Queue, msg: str, video: bool, mut skipping: bool) needs { Native, std.sys.Stdio } fails { Error } {
+    let key = !video || flag(msg, "k")
+    if skipping && !(video && key) { return }
+    let pts = number(msg, "p")
+    let data = std.enc.base64_decode_vec(field(msg, "d"), .Standard) ?? fail .Protocol
+    if data.is_empty() || data.len() > 8388608 { fail .Protocol }
+    let frame = std.bytes.Bytes.with_capacity(data.len() + 14)
+    frame.push_u32_be((data.len() + 10).to_u32())
+    frame.push_byte(if video { 1 } else { 2 })
+    frame.push_byte(if key { 1 } else { 0 })
+    frame.push_u64_be(pts)
+    frame.push_bytes(data)
+    let result = Native.enqueue(q, frame, pts)
+    if result < 0 { fail .Lost }
+    skipping = result == 0
+    if skipping { emit("{\"t\":\"slow\"}")? }
+}
+
+fn stream(control: Socket, q: Queue) needs { Host } fails { Error } {
+    let skipping = true
+    let ping = std.perf.now_ns()
+    let last = ping
+    loop {
+        let ready = Native.poll(.Some(control), 250)
+        if ready < 0 { fail .Lost }
+        let now = std.perf.now_ns()
+        if now - ping >= 2500000000 {
+            ping = now
+            send(control, "{\"t\":\"ping\"}")?
+            if Native.enqueue(q, packet("{\"t\":\"ping\"}"), 0) < 0 { fail .Lost }
+        }
+        if now - last > 8000000000 { fail .Lost }
+        if ready >= 2 {
+            let reply = read(control)?
+            let kind = field(reply, "t")
+            last = now
+            if kind == "stopped" { emit(reply)?; return }
+            if kind == "state" || kind == "control" { emit(reply)? }
+        }
+        if ready == 1 || ready == 3 {
+            let msg = receive()?
+            let kind = field(msg, "t")
+            if kind == "stop" {
+                let _ = Native.write(control, packet("{\"t\":\"stop\"}"))
+                emit("{\"t\":\"stopped\",\"reason\":\"stopped\"}")?
+                return
+            }
+            if kind == "v" || kind == "a" { sample(q, msg, kind == "v", mut skipping)? }
+            if kind == "pause" || kind == "resume" { send(control, "{\"t\":\"$kind\"}")? }
+            if kind == "volume" {
+                let level = try { std.json.Cursor.new(msg).field("level")?.as_f64()? } catch { std.json.Bad { .. } => -1.0 }
+                if level >= 0.0 && level <= 1.0 {
+                    send(control, "{\"t\":\"volume\",\"level\":${std.json.encode(level)}}")?
+                }
+            }
+            if kind == "list" { emit(list()?)? }
+            if kind == "pair" { emit("{\"t\":\"failed\",\"reason\":\"busy\"}")? }
+            if kind == "forget" {
+                forget(field(msg,"id"))?
+                emit(list()?)?
+            }
+        }
+    }
+}
+
+fn supports(greeting: str, kind: str, mime: str) -> bool {
+    let caps = std.json.Cursor.new(greeting).field("capabilities") ?? return true
+    let list = caps.field(kind) ?? return true
+    let codecs: Vec<str> = list.decode() ?? return false
+    codecs.contains(mime)
+}
+
+fn session(tv: Tv, name: str, spec: str, mut started: bool, mut last: u64) needs { Host } fails { Error } {
+    let pin = std.enc.hex_decode_vec(tv.fingerprint) ?? fail .Identity
+    if pin.len() != 32 { fail .Identity }
+    let peer = Vec.filled<u8>(32, 0)
+    let control = dial(tv.address, pin, mut peer)?
+    defer Native.close(control)
+    let greeting = hello(control, name)?
+    if !flag(greeting, "paired") { fail .Unpaired }
+    if !supports(greeting, "video", "video/avc") || (spec.contains("audio/opus") && !supports(greeting, "audio", "audio/opus")) {
+        emit("{\"t\":\"stopped\",\"reason\":\"unsupported\"}")?
+        return
+    }
+    send(control, spec)?
+    let response = read(control)?
+    if field(response, "t") == "stopped" { emit(response)?; return }
+    let token = field(response, "session")
+    if field(response, "t") != "ready" || token == "" { fail .Protocol }
+    let media = dial(tv.address, pin, mut peer)?
+    defer Native.close(media)
+    send(media, "{\"t\":\"hello\",\"v\":2,\"media\":${std.json.encode(token)}}")?
+    let ack = read(media)?
+    if field(ack,"t") != "hello" || number(ack,"v") != 2 || !flag(ack,"paired") { fail .Protocol }
+    let .Some(q) = Native.queue(media) else { fail .Lost }
+    defer Native.join(q)
+    if started { emit("{\"t\":\"keyframe\"}")? } else { emit("{\"t\":\"ready\"}")? }
+    started = true
+    defer { last = std.perf.now_ns() }
+    stream(control, q)?
+}
+
+fn cast(msg: str, name: str) needs { Host } fails { Error } {
+    let id = field(msg, "tv")
+    let spec = clean(msg) ?? { emit("{\"t\":\"stopped\",\"reason\":\"unsupported\"}")?; return }
+    let started = false
+    let last = 0u64
+    loop {
+        let tv = find(id)?
+        try {
+            session(tv, name, spec, mut started, mut last)?
+            return
+        } catch { Error.Lost | Error.Unreachable => { if !started { fail .Unreachable } }, _ => ? }
+        let start = std.perf.now_ns()
+        if start - last >= 10000000000 { fail .Lost }
+        while std.perf.now_ns() - start < 700000000 {
+            if Native.poll(.None, 100) == 1 && field(receive()?, "t") == "stop" {
+                emit("{\"t\":\"stopped\",\"reason\":\"stopped\"}")?
+                return
+            }
+        }
+    }
+}

@@ -35,13 +35,23 @@ public final class LinkTest {
         return new Link(sender, "Phone", () -> new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort()));
     }
 
-    private Wire accept(boolean paired) throws Exception {
+    private Wire accept(boolean paired) throws Exception { return accept(paired, ""); }
+
+    private Wire accept(boolean paired, String token) throws Exception {
         SSLSocket socket = (SSLSocket) server.accept();
         Wire wire = new Wire(socket.getInputStream(), socket.getOutputStream(), socket);
-        assertEquals("hello", wire.read().kind());
+        JSONObject hello = wire.read().json;
+        assertEquals("hello", hello.getString("t"));
+        assertEquals(Wire.TRANSPORT, hello.getInt("v"));
+        assertEquals(token, hello.optString("media"));
         assertEquals(sender.fingerprint, Identity.peer(socket));
-        wire.send("hello", "v", 1, "name", "TV", "paired", paired);
+        wire.send("hello", "v", Wire.TRANSPORT, "name", "TV", "paired", paired);
         return wire;
+    }
+
+    private Wire attach(Wire control) throws Exception {
+        control.send("ready", "session", "token");
+        return accept(true, "token");
     }
 
     private static final class Log implements Link.Events {
@@ -72,6 +82,7 @@ public final class LinkTest {
             assertArrayEquals(commit, Pairing.sha256(revealed));
             screen.add(Pairing.code(sender.fingerprint, tv.fingerprint, revealed, nonce));
             if (wire.read().kind().equals("confirm")) wire.send("paired");
+            wire.close();
         });
         int[] turn = {0};
         return link().pair(new Link.PairEvents() {
@@ -105,14 +116,13 @@ public final class LinkTest {
         background(() -> {
             Wire first = accept(true);
             assertEquals("start", first.read().kind());
-            first.send("ready");
+            Wire samples = attach(first);
             first.send("state", "position", 42);
-            assertEquals(1, first.read().pts);
+            assertEquals(1, samples.read().pts);
             first.close();
             Wire second = accept(true);
             assertEquals("start", second.read().kind());
-            second.send("ready");
-            Wire.Frame resumed = second.read();
+            Wire.Frame resumed = attach(second).read();
             assertTrue(resumed.key);
             assertEquals(3, resumed.pts);
             second.send("stopped", "reason", "user");
@@ -135,7 +145,7 @@ public final class LinkTest {
         background(() -> {
             Wire wire = accept(true);
             wire.read();
-            wire.send("ready");
+            attach(wire);
             Thread.sleep(3000);
             wire.close();
         });
@@ -147,6 +157,41 @@ public final class LinkTest {
         log.next("stopped stopped");
     }
 
+    @Test public void fileTracksRequireMatchingAdvertisedDecoders() throws Exception {
+        JSONObject spec = Wire.message("spec", "video", Wire.message("track", "mime", "video/hevc"));
+        JSONObject caps = new JSONObject("{\"video\":[\"video/avc\"]}");
+        assertFalse(Link.supports(caps, spec, "video"));
+        assertTrue(Link.supports(caps, spec, "audio"));
+        caps.getJSONArray("video").put("video/hevc");
+        assertTrue(Link.supports(caps, spec, "video"));
+    }
+
+    @Test public void seekCrossesBothSocketsAndIgnoresOldState() throws Exception {
+        Log log = new Log();
+        Link link = link();
+        link.cast(tv.fingerprint, Wire.message("spec"), log);
+        try (Wire control = accept(true)) {
+            assertEquals("start", control.read().kind());
+            try (Wire media = attach(control)) {
+                log.next("ready");
+                link.seek(5000);
+                link.sample(Wire.VIDEO, true, 5000, new byte[]{1});
+                Wire.Frame flush = control.read();
+                assertEquals("flush", flush.kind());
+                assertEquals(1, flush.json.getLong("generation"));
+                assertEquals(1, media.read().json.getLong("generation"));
+                assertEquals(5000, media.read().pts);
+                control.send("state", "generation", 0, "position", 0);
+                control.send("state", "generation", 1, "position", 5100);
+                log.next("state");
+                assertEquals(5100, link.position());
+                link.stop();
+                assertEquals("stop", control.read().kind());
+            }
+        }
+        log.next("stopped stopped");
+    }
+
     @Test public void stopReachesTheTv() throws Exception {
         Log log = new Log();
         Link link = link();
@@ -154,7 +199,7 @@ public final class LinkTest {
         background(() -> {
             Wire wire = accept(true);
             wire.read();
-            wire.send("ready");
+            attach(wire);
             seen.add(wire.read().kind());
         });
         link.cast(tv.fingerprint, Wire.message("spec"), log);

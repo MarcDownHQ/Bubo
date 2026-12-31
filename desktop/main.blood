@@ -1,0 +1,92 @@
+namespace bridge
+
+fn origin() -> str { "chrome-extension://lnbekcaficdfkghlnghbbboehooncfgl/" }
+
+fn install(root: str, remove: bool) needs { Host } fails { Error } {
+    let path = Vec.filled<u8>(4096, 0)
+    let n = Native.path(mut path)
+    if n == 0 { fail .Storage }
+    let exe = std.text.from_utf8_slice(path[0..n]) ?? fail .Storage
+    let manifest = "{\"name\":\"org.elementcast.bridge\",\"description\":\"Bubo TV connection\",\"path\":${std.json.encode(exe)},\"type\":\"stdio\",\"allowed_origins\":[\"${origin()}\"]}\n"
+    let found = false
+    for browser in ["BraveSoftware/Brave-Browser","chromium","google-chrome","microsoft-edge","vivaldi"] {
+        let folder = "$root/$browser"
+        if !(std.sys.Fs.exists(folder) ?? false) { continue }
+        let hosts = "$folder/NativeMessagingHosts"
+        let file = "$hosts/org.elementcast.bridge.json"
+        if remove {
+            if std.sys.Fs.exists(file) ?? false { std.sys.Fs.remove(file) ?? fail .Storage }
+        } else {
+            std.sys.Fs.make_dir_all(hosts) ?? fail .Storage
+            std.sys.Fs.write_atomic(file, manifest) ?? fail .Storage
+            std.sys.Stdio.write_out("Installed for $folder\n") ?? fail .Eof
+        }
+        found = true
+    }
+    if !found && !remove { fail .Storage }
+}
+
+fn serve(home: str) needs { Host } fails { Error } {
+    std.sys.Fs.make_dir_all(home) ?? fail .Storage
+    if Native.home(home) != 1 { fail .Storage }
+    let fp = Vec.filled<u8>(32, 0)
+    if Native.identity(mut fp) != 1 { fail .Storage }
+    let name = (std.sys.Fs.read_text("/etc/hostname") ?? "Computer").trim()
+    emit("{\"t\":\"hello\",\"v\":1,\"name\":${std.json.encode(name)}}")?
+    let previous = ""
+    let refresh = 0u64
+    loop {
+        let now = std.perf.now_ns()
+        if now >= refresh {
+            let current = list()?
+            if current != previous { emit(current)?; previous = current }
+            refresh = now + 500000000
+        }
+        let ready = Native.poll(.None, 250)
+        if ready < 0 { fail .Eof }
+        if ready == 0 { continue }
+        let msg = receive()?
+        let kind = field(msg,"t")
+        if kind == "list" { previous = list()?; emit(previous)? }
+        if kind == "forget" { forget(field(msg,"id"))?; refresh = 0 }
+        if kind == "pair" {
+            try { pair(msg, fp, name)? } catch {
+                Error.Eof => fail .Eof,
+                e => emit("{\"t\":\"failed\",\"reason\":\"${reason(e)}\"}")?
+            }
+            previous = ""
+            refresh = 0
+        }
+        if kind == "start" {
+            try { cast(msg, name)? } catch {
+                Error.Eof => fail .Eof,
+                e => emit("{\"t\":\"stopped\",\"reason\":\"${reason(e)}\"}")?
+            }
+            previous = ""
+            refresh = 0
+        }
+    }
+}
+
+fn run() needs { Host } fails { Error } {
+    let args = std.os.args()
+    if args.is_empty() { fail .Protocol }
+    let root = std.sys.Env.var_non_empty("XDG_CONFIG_HOME") ?? "${std.sys.Env.var("HOME") ?? fail .Storage}/.config"
+    let arg = args[0]
+    if arg == "install" || arg == "uninstall" { return install(root, arg == "uninstall")? }
+    if arg == "version" { std.sys.Stdio.write_out("2.0.0\n") ?? fail .Eof; return }
+    if arg != origin() {
+        std.sys.Stdio.eprintln("usage: bubo-bridge install | uninstall | version")
+        fail .Protocol
+    }
+    serve(std.sys.Env.var_non_empty("ELEMENT_CAST_HOME") ?? "$root/element-cast")?
+}
+
+pub fn main() -> u8 {
+    provide { Native, std.sys.Host } {
+        try { run()?; 0 } catch {
+            Error.Eof => 0,
+            e => { std.sys.Stdio.eprintln("bubo-bridge: $e"); 1 }
+        }
+    }
+}

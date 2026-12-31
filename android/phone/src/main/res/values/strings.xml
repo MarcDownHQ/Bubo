@@ -3,7 +3,14 @@
     <string name="channel_active">Casting</string>
     <string name="channel_ready">Browser casting is on</string>
     <string name="channel_ask">Connection requests</string>
-    <string name="tvs">TV</string>
+    <string name="tvs">Choose a TV</string>
+    <string name="manage">Manage TVs and browsers</string>
+    <string name="now_label">Playing on</string>
+    <string name="now_connecting_label">Connecting to</string>
+    <string name="now_waiting_label">Waiting for</string>
+    <string name="now_paused_label">Paused on</string>
+    <string name="playback_voice">%1$s of %2$s</string>
+    <string name="volume_voice">%1$d percent</string>
     <string name="tvs_none">Looking for TVs. Open Bubo TV and check that both devices are on the same Wi-Fi.</string>
     <string name="tv_new">New, tap to add</string>
     <string name="tv_ready">Ready</string>
@@ -13,12 +20,10 @@
     <string name="tv_remove">Remove %1$s?</string>
     <string name="tv_remove_help">You will need to pair it again before casting to it.</string>
     <string name="remove">Remove</string>
-    <string name="add">Add</string>
     <string name="next">Next</string>
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
     <string name="play_shared">Play this video on %1$s?</string>
-    <string name="play_on">Play on the TV</string>
     <string name="file">Video from this phone</string>
     <string name="share">Share an app</string>
     <string name="share_help">Only what you choose is sent. Sharing an app sends everything it shows, and only that app\'s sound.</string>
@@ -42,9 +47,6 @@
     <string name="pair_done">%1$s is ready.</string>
     <string name="pick_tv">Add or choose a TV first.</string>
     <string name="now">Playing on %1$s</string>
-    <string name="now_connecting">Connecting to %1$s</string>
-    <string name="now_waiting">Waiting for %1$s</string>
-    <string name="now_paused">Paused on %1$s</string>
     <string name="pause">Pause</string>
     <string name="play">Play</string>
     <string name="back">Back 10 s</string>
@@ -71,6 +73,4 @@
     <string name="end_unreadable">This video cannot be opened.</string>
     <string name="end_sharing">Android ended the sharing. This happens when the app closes or the phone locks.</string>
     <string name="end_error">Something went wrong. Try again.</string>
-    <string name="tv_row" translatable="false">%1$s\n%2$s</string>
-    <string name="code" translatable="false">%1$s %2$s\n\n%3$s</string>
 </resources>

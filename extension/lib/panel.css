@@ -1,0 +1,50 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  -webkit-user-modify: read-only !important;
+  user-select: none !important;
+}
+[role=dialog] {
+  font: 16px/1.35 system-ui, sans-serif;
+  color: #190d43;
+  background: #f8f6ff;
+  border: 1px solid #d5ccff;
+  border-radius: 20px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  max-height: 80vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+header, label, .chip button { display: flex; align-items: center; gap: 12px }
+header { min-height: 32px }
+header div, input { flex: 1; min-width: 0 }
+svg { flex-shrink: 0; color: #5d47dc }
+h2 { font-size: 17px; font-weight: 650; letter-spacing: -.025em }
+p, small { color: #635d7e; font-size: 14px; display: block }
+button {
+  min-height: 48px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #eae5fb;
+  text-align: start;
+  cursor: pointer;
+}
+button.main { background: #5d47dc; color: white; font-weight: 600 }
+button:hover { filter: brightness(1.09) }
+button:focus-visible, input:focus-visible { outline: 3px solid #7468fc; outline-offset: 2px }
+[role=dialog].chip { padding: 0; width: max-content; max-width: 100%; margin: auto; border-radius: 24px }
+.chip button { border-radius: 24px }
+input { accent-color: #5d47dc; height: 32px }
+@media (prefers-color-scheme: dark) {
+  [role=dialog] { background: #160e30; color: #f8f6ff; border-color: #4b3b74 }
+  svg, button:focus-visible, input:focus-visible { color: #c6b5ff; outline-color: #c6b5ff }
+  button { background: #312651 }
+  button.main { background: #c6b5ff; color: #190d43 }
+  p, small { color: #c0b7e0 }
+  input { accent-color: #c6b5ff }
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "allowJs": true,
+    "checkJs": false,
+    "types": ["node", "chrome", "dom-webcodecs"],
+    "verbatimModuleSyntax": true
+  },
+  "include": ["entrypoints/**/*", "lib/**/*", "*.ts", ".wxt/wxt.d.ts"]
+}

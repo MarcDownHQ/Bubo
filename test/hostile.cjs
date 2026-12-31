@@ -17,7 +17,7 @@ const frame = (type, body) => {
   return Buffer.concat([head, body])
 }
 const text = body => frame(0, Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)))
-const HELLO = {t:'hello', v:1, name:'Stranger'}
+const HELLO = {t:'hello', v:2, name:'Stranger'}
 
 async function dial(options) {
   const socket = connect({host, port, rejectUnauthorized:false, ...options})

@@ -26,14 +26,16 @@ async function site() {
 
 function prepare(profile) {
   const extension = join(work, 'extension')
-  fs.cpSync(join(__dirname, '../extension'), extension, {recursive:true})
+  fs.cpSync(join(__dirname, '../extension/.output/chrome-mv3'), extension, {recursive:true})
   const manifest = JSON.parse(fs.readFileSync(join(extension, 'manifest.json')))
   manifest.host_permissions.push(...manifest.optional_host_permissions)
   delete manifest.optional_host_permissions
   fs.writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest))
   const wrapper = join(work, 'helper.sh')
   fs.writeFileSync(wrapper, `#!/bin/sh\nELEMENT_CAST_HOME='${join(work, 'home')}' exec '${helper}' "$@"\n`, {mode:0o755})
-  const id = /extensionID = "(\w+)"/.exec(fs.readFileSync(join(__dirname, '../desktop/main.go')))[1]
+  const id = require('node:crypto').createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex')
+    .slice(0, 32).replace(/./g, c => String.fromCharCode(97 + parseInt(c, 16)))
+  if (id !== 'lnbekcaficdfkghlnghbbboehooncfgl') throw Error('Bubo extension ID changed')
   for (const folder of [profile, join(work, 'config/BraveSoftware/Brave-Browser')]) {
     const hosts = join(folder, 'NativeMessagingHosts')
     fs.mkdirSync(hosts, {recursive:true})

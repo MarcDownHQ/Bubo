@@ -18,6 +18,7 @@ class FakeTV extends EventEmitter {
     this.fingerprint = digest(Buffer.from(String(pem).replace(/-----[^-]+-----|\s/g, ''), 'base64'))
     this.paired = new Set()
     this.casts = []
+    this.capabilities = {video:['video/avc'], audio:['audio/opus','audio/mp4a-latm']}
     this.server = createServer({key:readFileSync(key), cert:pem, requestCert:true, rejectUnauthorized:false, minVersion:'TLSv1.3'}, socket => this.serve(socket))
   }
 
@@ -29,17 +30,29 @@ class FakeTV extends EventEmitter {
 
   serve(socket) {
     const peer = digest(socket.getPeerCertificate(true).raw), id = peer.toString('hex')
-    let buffer = Buffer.alloc(0), commit, nonce, cast, ticker
+    let buffer = Buffer.alloc(0), commit, nonce, cast, ticker, media = false
     const say = body => {
       const text = Buffer.from(JSON.stringify(body)), head = Buffer.alloc(5)
       head.writeUInt32BE(text.length + 1)
       socket.write(Buffer.concat([head, text]))
     }
     const handle = (type, body) => {
+      if (type && !media) throw Error('media on control channel')
       if (type) return cast.samples.push({type, key:body[0] === 1, pts:Number(body.readBigInt64BE(1)), at:performance.now(), data:Buffer.from(body.subarray(9))})
       const next = JSON.parse(body)
       if (cast && next.t !== 'ping') cast.messages.push(next)
-      if (next.t === 'hello') say({t:'hello', v:1, name:'Test TV', paired:this.paired.has(id)})
+      if (next.t === 'hello') {
+        if (next.media) {
+          cast = this.casts.find(c => c.session === next.media && c.id === id && !c.media && !c.closed)
+          if (!cast || !this.paired.has(id)) return socket.destroy()
+          media = true
+          cast.media = socket
+          this.emit('attached', cast)
+        }
+        say({t:'hello', v:next.v, name:'Test TV', paired:this.paired.has(id),
+          capabilities:this.paired.has(id) && !media ? this.capabilities : undefined})
+      }
+      if (media && !['hello', 'ping'].includes(next.t)) throw Error('control on media channel')
       if (next.t === 'pair') {
         commit = next.commit
         say({t:'nonce', nonce:(nonce = randomBytes(32)).toString('base64')})
@@ -51,9 +64,10 @@ class FakeTV extends EventEmitter {
       }
       if (next.t === 'confirm') { this.paired.add(id); say({t:'paired'}) }
       if (next.t === 'start') {
-        cast = {spec:next.spec, samples:[], messages:[], say}
+        if (!this.paired.has(id)) return socket.destroy()
+        cast = {spec:next.spec, samples:[], messages:[], say, id, control:socket, session:randomBytes(32).toString('base64')}
         this.casts.push(cast)
-        say({t:'ready'})
+        say({t:'ready', session:cast.session})
         ticker = setInterval(() => say({t:'state', state:'playing', position:cast.samples.at(-1)?.pts ?? 0, volume:.5}), 250)
         this.emit('cast', cast)
       }
@@ -67,7 +81,14 @@ class FakeTV extends EventEmitter {
         buffer = buffer.subarray(4 + size)
       }
     })
-    socket.on('close', () => clearInterval(ticker)).on('error', () => {})
+    socket.on('close', () => {
+      clearInterval(ticker)
+      if (cast && !cast.closed) {
+        cast.closed = true
+        if (media) cast.control.destroy()
+        else cast.media?.destroy()
+      }
+    }).on('error', () => {})
   }
 
   close() { this.server.close() }

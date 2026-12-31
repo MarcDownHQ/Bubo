@@ -1,2 +1,0 @@
-<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Action"
-    android:gravity="start|center_vertical" android:textAlignment="viewStart"/>
