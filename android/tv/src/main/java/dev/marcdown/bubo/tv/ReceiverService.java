@@ -11,11 +11,13 @@ import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
+import androidx.core.app.ServiceCompat;
 import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
 import java.io.IOException;
@@ -35,6 +37,7 @@ import dev.marcdown.bubo.core.Identity;
 import dev.marcdown.bubo.core.Lan;
 import dev.marcdown.bubo.core.Peers;
 import dev.marcdown.bubo.core.Wire;
+import org.conscrypt.Conscrypt;
 import org.json.JSONObject;
 
 /** Listens for senders, and owns the single cast or pairing in progress. */
@@ -84,7 +87,7 @@ public final class ReceiverService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int id) {
-        startForeground(1, new Notification.Builder(this, "ready").setSmallIcon(dev.marcdown.bubo.core.R.drawable.bubo_mono)
+        ServiceCompat.startForeground(this, 1, new Notification.Builder(this, "ready").setSmallIcon(dev.marcdown.bubo.core.R.drawable.bubo_mono)
             .setContentTitle(getString(R.string.ready_title))
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, ScreenActivity.class), PendingIntent.FLAG_IMMUTABLE))
             .build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
@@ -93,7 +96,7 @@ public final class ReceiverService extends Service {
 
     String name() {
         String name = Settings.Global.getString(getContentResolver(), Settings.Global.DEVICE_NAME);
-        return name == null || name.isBlank() ? android.os.Build.MODEL : name;
+        return name == null || name.isBlank() ? Build.MODEL : name;
     }
 
     String fingerprint() { return identity.fingerprint; }
@@ -102,7 +105,7 @@ public final class ReceiverService extends Service {
 
     private void listen() {
         try {
-            identity = Identity.load();
+            identity = Identity.load(Build.VERSION.SDK_INT < 29 ? Conscrypt.newProvider() : null);
             try { server = identity.listen(new InetSocketAddress(Wire.PORT)); }
             catch (IOException e) { server = identity.listen(new InetSocketAddress(0)); }
             advertise();
