@@ -1,63 +1,103 @@
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use nightglass_plugin::http::{Request, Response, send};
 use nightglass_plugin::types::*;
 use nightglass_plugin::{Guest, export, sharing};
 
 struct Bubo;
 
-const STREAM: &str = "http://127.0.0.1:46982/live.mkv";
+const STREAM: &str = "http://bubo.invalid/live";
+const PORT: &str = "46984";
+
+fn setting<'a>(config: &'a Config, name: &str) -> Result<&'a str, Error> {
+    config
+        .iter()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.trim())
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| Error::Setting(name.into()))
+}
+
+fn base(config: &Config) -> Result<String, Error> {
+    let address = setting(config, "address")?;
+    let (host, port) = address.split_once(':').unwrap_or((address, PORT));
+    let valid = host.parse::<std::net::Ipv4Addr>().is_ok()
+        && port
+            .parse::<std::num::NonZeroU16>()
+            .is_ok_and(|number| number.to_string() == port);
+    if !valid {
+        return Err(Error::Setting("address".into()));
+    }
+    Ok(format!("http://{host}:{port}"))
+}
 
 fn authorization(config: &Config) -> Result<(String, String), Error> {
-    let (_, key) = config
-        .iter()
-        .find(|(k, _)| k == "key")
-        .ok_or_else(|| Error::Setting("key".into()))?;
-    let key = key.trim();
-    if key.len() != 64 || !key.bytes().all(|c| c.is_ascii_hexdigit()) {
-        return Err(Error::Setting("key".into()));
+    let code: String = setting(config, "code")?
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
+    if code.len() != 8 || !code.bytes().all(|c| c.is_ascii_digit()) {
+        return Err(Error::Setting("code".into()));
     }
-    Ok((
-        "Authorization".into(),
-        format!("Bearer {}", key.to_ascii_lowercase()),
-    ))
+    Ok(("Authorization".into(), format!("Bearer {code}")))
 }
 
 fn resolve(
-    config: Config,
-    channel: Channel,
+    config: &Config,
+    channel: &Channel,
+    now: u128,
     send: impl FnOnce(&Request) -> Result<Response, Error>,
 ) -> Result<Playback, Error> {
-    if channel.id != "live" || channel.stream != STREAM {
+    if channel.id != "live" {
         return Err(Error::BadResponse("Unknown Bubo channel".into()));
     }
-    let headers = vec![authorization(&config)?];
-    let response = send(&Request {
-        url: "http://127.0.0.1:46982/status".into(),
+    let base = base(config)?;
+    let waiting = Error::ActionRequired(Prompt {
+        message: "Choose Nightglass in Bubo on your phone and start casting. Already casting? Check the address in Sources.".into(),
+        url: None,
+        code: None,
+        retry_in: Some(2),
+    });
+    let request = Request {
+        url: format!("{base}/status"),
         method: "GET".into(),
-        headers: headers.clone(),
+        headers: vec![
+            authorization(config)?,
+            ("X-Bubo-Time".into(), now.to_string()),
+        ],
         browser: None,
         body: None,
-    })
-    .map_err(|_| Error::Network("Start bubo-nightglass receive on this computer.".into()))?;
+    };
+    let Ok(response) = send(&request) else {
+        return Err(waiting);
+    };
     match response.status {
-        200 => Ok(Playback {
-            url: STREAM.into(),
-            headers,
-            relay: Some(Relay {
-                browser: None,
-                filter: false,
-            }),
-            tracks: vec![],
-            chapters: vec![],
-            drm: None,
-        }),
-        204 => Err(Error::ActionRequired(Prompt {
-            message: "Ready to receive. Start casting to Nightglass from Bubo.".into(),
-            url: None,
-            code: None,
-            retry_in: Some(2),
-        })),
-        401 | 403 => Err(Error::AuthFailed),
-        code => Err(Error::Http(code)),
+        200 => {}
+        401 | 403 => return Err(Error::AuthFailed),
+        code => return Err(Error::Http(code)),
+    }
+    let path = String::from_utf8(response.body)
+        .ok()
+        .filter(|path| path.starts_with('/') && path.ends_with("/live.m3u8"))
+        .ok_or_else(|| Error::BadResponse("Not a Bubo cast".into()))?;
+    Ok(Playback {
+        url: format!("{base}{path}"),
+        headers: vec![],
+        relay: None,
+        tracks: vec![],
+        chapters: vec![],
+        drm: None,
+    })
+}
+
+fn field(key: &str, label: &str, placeholder: &str) -> Field {
+    Field {
+        key: key.into(),
+        label: label.into(),
+        kind: FieldKind::Text,
+        required: true,
+        placeholder: Some(placeholder.into()),
+        default: None,
     }
 }
 
@@ -68,18 +108,15 @@ impl Guest for Bubo {
             name: "Bubo".into(),
             resolves_streams: true,
             presets: vec![],
-            fields: vec![Field {
-                key: "key".into(),
-                label: "Receiver key".into(),
-                kind: FieldKind::Secret,
-                required: true,
-                placeholder: Some("From bubo-nightglass receive".into()),
-                default: None,
-            }],
+            fields: vec![
+                field("address", "Address shown in Bubo", "192.168.1.20"),
+                field("code", "Code shown in Bubo", "12345678"),
+            ],
         }
     }
 
     fn load_catalog(config: Config) -> Result<Catalog, Error> {
+        base(&config)?;
         authorization(&config)?;
         Ok(Catalog {
             channels: vec![Channel {
@@ -103,7 +140,10 @@ impl Guest for Bubo {
     }
 
     fn stream_url(config: Config, channel: Channel) -> Result<Playback, Error> {
-        resolve(config, channel, send)
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |time| time.as_millis());
+        resolve(&config, &channel, now, send)
     }
 
     fn catchup_url(_: Config, _: Channel, _: i64, _: i64) -> Result<Playback, Error> {
