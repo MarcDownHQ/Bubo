@@ -15,7 +15,7 @@ import org.json.JSONObject;
 /** A live cast cut into low-latency HLS: a rolling window of segments, each made of short parts. */
 final class Hls {
     static final long PART_US = 200_000, SEGMENT_US = 2_000_000, FIRST_US = 500_000;
-    private static final int KEPT = 6;
+    private static final int KEPT = 20;
     private static final long WAIT_MS = 5_000;
 
     private record Part(long id, boolean key, long length, byte[] data) {}

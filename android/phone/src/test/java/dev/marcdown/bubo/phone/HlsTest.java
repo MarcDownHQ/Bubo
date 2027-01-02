@@ -104,12 +104,12 @@ public class HlsTest {
     }
 
     @Test public void theWindowRollsAndSegmentsAreTheirParts() throws Exception {
-        for (int i = 0; i < 8; i++) segment(i * 6, i * 6 + 6);
+        for (int i = 0; i < 22; i++) segment(i * 6, i * 6 + 6);
         String text = playlist(0, 0);
         assertTrue(text, text.contains("#EXT-X-MEDIA-SEQUENCE:2\n"));
         assertNull(hls.file('p', 0));
         assertNull(hls.file('s', 0));
-        assertNull("still being made", hls.file('s', 7));
+        assertNull("still being made", hls.file('s', 21));
         assertNull(hls.file('h', 1));
         assertArrayEquals(join(hls.file('p', 6), hls.file('p', 7), hls.file('p', 8)), hls.file('s', 2));
     }

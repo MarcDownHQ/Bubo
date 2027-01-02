@@ -55,8 +55,11 @@ requests do not count, because the player keeps making them while paused.
 
 ### The stream
 
-`Hls` keeps six segments of about 2 s, cut into parts of about 200 ms, and answers
-playlist requests only when the asked part exists. Sound that arrives after a new
+`Hls` keeps 20 segments of about 2 s, cut into parts of about 200 ms, and answers
+playlist requests only when the asked part exists. With six, a network cut of 8 s could
+freeze the TV: the part it needed had expired, and Nightglass kept waiting. Every kept
+part stays listed, because the player skips to the next segment when parts are missing.
+At 12 Mbit/s the window takes about 60 MB. Sound that arrives after a new
 segment began goes into its next part. Dropping it froze the TV after about 30 s.
 A new H.264 configuration starts a new header after a discontinuity.
 
