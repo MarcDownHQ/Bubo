@@ -47,6 +47,7 @@ Chromium on Linux cast a 1080p test page through the Blood helper.
 | Leaving the channel | The page's video paused, and went on when the channel was opened again |
 | Sender frozen for 1 and 2 s | Not visible |
 | Sender frozen for 4 and 8 s | The TV paused for 1.9 and 5.4 s, then went on by itself. It stays that much further behind until the channel is opened again. |
+| Network cut of 8 to 20 s | The cast went on by itself in all 7 tries. After 5 s without the TV the page's video pauses, and the TV shows that pause as a still picture once it is back. |
 
 ## Version 2, 2026-12-27
 
