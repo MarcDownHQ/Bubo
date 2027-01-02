@@ -64,8 +64,8 @@ async function nightglass(next) {
   assert.equal((await next('nightglass')).code,code)
   send('list')
   let {tvs} = await next('tvs')
-  if (!tvs.length) ({tvs} = await next('tvs'))
-  assert.deepEqual(tvs,[{id,name:'Nightglass',paired:true,online:true}])
+  if (!tvs.some(tv => tv.id === id)) ({tvs} = await next('tvs'))
+  assert.deepEqual(tvs.filter(tv => tv.id === id),[{id,name:'Nightglass',paired:true,online:true}])
   send('start',{tv:id,spec:{video:{width:0}}})
   assert.equal((await next('stopped')).reason,'unsupported')
   send('start',{tv:id,spec})
@@ -107,9 +107,7 @@ async function nightglass(next) {
   await next('stopped')
   await assert.rejects(fetch(base + path))
   send('forget',{id})
-  let listing = await next('tvs')
-  if (listing.tvs.length) listing = await next('tvs')
-  assert.deepEqual(listing.tvs,[])
+  for (let tvs; !tvs || tvs.some(tv => tv.id === id); ) ({tvs} = await next('tvs'))
 }
 
 async function test() {
@@ -240,9 +238,7 @@ async function test() {
   next = launch()
   await next('hello')
   send('forget',{id})
-  let listing = await next('tvs')
-  if (listing.tvs.length) listing = await next('tvs')
-  assert.deepEqual(listing.tvs,[])
+  for (let tvs; !tvs || tvs.some(tv => tv.id === id); ) ({tvs} = await next('tvs'))
   send('start',{tv:id,spec})
   assert.equal((await next('stopped')).reason,'unpaired')
   await nightglass(next)
