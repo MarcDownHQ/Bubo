@@ -11,6 +11,8 @@ see [identity.md](identity.md#checking-a-peer).
 
 - Only local addresses, at most 12 connections and four per address.
 - A connection gets 10 s to become a paired session or reach the pairing code.
+- While waiting for consent, `Session` keeps reading. A sender that leaves ends the
+  request, so an abandoned pairing does not block others until its 100 s timeout.
 - One cast at a time. Another device gets `busy`. The same device replaces its own
   cast, which is how reconnecting works.
 - A cast needs the app on screen. With Auto-open on and the overlay
