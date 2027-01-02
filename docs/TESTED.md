@@ -15,7 +15,7 @@ The TV was a TCL running Android 8.0 on 5 GHz Wi-Fi. The phone was a Galaxy A55 
 | Sharing one app | Only the chosen app appeared on the TV |
 | TV remote | Pause, resume, skip and stop worked for video. Stop worked for app sharing. |
 
-The longest cast to Bubo TV lasted about 80 s. Sound quality and lip sync were not checked.
+A build of 2027-01-02 played a video file for 4 minutes and a shared app for 10, both at about 30 frames per second. The remote's pause, skip and stop worked. Sound quality and lip sync were not checked.
 
 ### From the phone to Nightglass on the same TV
 
@@ -31,6 +31,11 @@ The TV had Nightglass 0.17.0 with the Bubo plugin.
 | Casting again after a stop | The TV picked up the new cast by itself |
 | Sound and picture | Sound came 7 to 23 ms after the picture in the stream the phone sent, measured on a computer with flashes and beeps |
 | HDR and rotated videos | Shown in ordinary color and the right way up |
+| Sharing an app for 25 minutes | About 30 frames per second in 84 of 85 samples and 28 in the other, with no sound errors. The TV lost its Wi-Fi once and went on by itself. |
+| Sharing an app with the landscape lock | The phone turned, the app filled the TV's width, and the phone's rotation was restored at the end |
+| Sound of a shared app | 97 to 118 ms after the picture. Android adds about 100 ms of that when it captures sound. |
+| Browser cast through the phone | Chromium on a computer stood in for Brave on the phone. 30 frames per second for 8 minutes, and pause, resume, seeking and casting again worked. |
+| Network cut of 8 to 50 s | The cast went on by itself in all 14 tries. The TV then stays further behind, up to 21 s after a 20 s cut, until the channel is opened again. A build that kept 12 s instead of 40 froze after an 8 s cut. |
 
 ## Version 2, 2026-12-27
 
@@ -69,8 +74,7 @@ The earlier measurements below used one Linux computer with Android emulators an
 
 - A real TV with Android 9 or later. Version 1 ran on an Android TV 14 emulator.
 - Casting from Brave on a real phone
-- A cast to Bubo TV longer than two minutes
-- Sharing an app to Nightglass for more than a few minutes
+- A cast to Bubo TV longer than ten minutes
 - Casting from Brave on the phone to Nightglass
 - A phone or computer with a VPN on
 - Battery savers of phone makers, which may stop long casts in the background
