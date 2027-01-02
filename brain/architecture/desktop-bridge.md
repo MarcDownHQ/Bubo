@@ -40,7 +40,8 @@ from public addresses. Name decompression only follows pointers backwards, at mo
 [the phone's](nightglass.md#finding-the-cast), with the same port, paths and limits.
 The code and path are in `nightglass.json`. Deleting that TV deletes the file.
 
-- `hls.blood` keeps the window of segments and `mp4.blood` writes the boxes.
+- `hls.blood` keeps the window of 20 segments, the same as the phone and for the same
+  [reason](nightglass.md#the-stream). `mp4.blood` writes the boxes.
 - Twelve tasks each accept and answer one connection. The main loop feeds the
   window under a mutex.
 - The page cannot keep time while hidden, so this loop does. After 100 ms without

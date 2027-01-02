@@ -1,5 +1,6 @@
 namespace bridge
 
+const KEPT: u64 = 20
 const PART_US: u64 = 200000
 const SEGMENT_US: u64 = 2000000
 const FIRST_US: u64 = 500000
@@ -72,7 +73,7 @@ fn Live.see(mut l: Live, key: bool, pts: u64, data: [u8]) -> bool {
         }
         l.segments.push(Segment { id: l.begun, start: pts, first: l.parts, header: l.headers.len() - 1 })
         l.begun += 1
-        if l.segments.len() > 6 { let _ = l.segments.remove(0) ?? return false }
+        if l.segments.len() > KEPT { let _ = l.segments.remove(0) ?? return false }
     } else if pts - l.pictures[0].pts >= PART_US { l.cut(pts) }
     l.pictures.push(Sample { key, pts, data: sized(found) })
     let now = l.segments[l.segments.len() - 1]

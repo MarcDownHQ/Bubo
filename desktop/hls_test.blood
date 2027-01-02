@@ -35,22 +35,22 @@ test "a pause of sound becomes silence and overlaps are dropped" {
 
 test "the playlist rolls, names every part and never lets the player change speed" {
     let live = Live { picture: Picture { width: 640, height: 360 }, sound: false }
-    for i in 0..161 {
+    for i in 0..441 {
         let due = live.see(i % 20 == 0, 100000 * (i + 1), still(i % 20 == 0))
         if i == 1 { assert !due && !live.reached(0, 0) }
         if i == 6 { assert due }
     }
     live.hear(1, std.bytes.Bytes.new())
-    assert live.sounds.is_empty() && live.segments.len() == 6 && live.begun == 9
+    assert live.sounds.is_empty() && live.segments.len() == 20 && live.begun == 23
     let text = live.playlist()
     assert !text.contains("HOLD-BACK") && text.contains("TIME-OFFSET=-2.5")
     assert text.contains("#EXT-X-MEDIA-SEQUENCE:3\n") && text.contains("#EXT-X-MAP:URI=\"h0.mp4\"\n")
-    assert text.contains("#EXT-X-PART:DURATION=0.200000,URI=\"p30.m4s\",INDEPENDENT=YES\n") && text.contains("#EXTINF:2.000000,\ns7.m4s\n")
-    assert text.ends_with("#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"p80.m4s\"\n")
-    assert live.reached(7, 99) && !live.reached(8, 0) && !live.reached(9, 0)
+    assert text.contains("#EXT-X-PART:DURATION=0.200000,URI=\"p30.m4s\",INDEPENDENT=YES\n") && text.contains("#EXTINF:2.000000,\ns21.m4s\n")
+    assert text.ends_with("#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"p220.m4s\"\n")
+    assert live.reached(21, 99) && !live.reached(22, 0) && !live.reached(23, 0)
     assert has(live.file('h', 0), "avcC") && !has(live.file('h', 0), "Opus") && live.file('h', 1).is_empty()
-    assert has(live.file('p', 30), "moof") && live.file('p', 29).is_empty() && live.file('p', 80).is_empty()
-    assert live.file('s', 3).len() == live.file('p', 30).len() + live.file('p', 31).len() * 9 && live.file('s', 8).is_empty()
+    assert has(live.file('p', 30), "moof") && live.file('p', 29).is_empty() && live.file('p', 220).is_empty()
+    assert live.file('s', 3).len() == live.file('p', 30).len() + live.file('p', 31).len() * 9 && live.file('s', 22).is_empty()
 }
 
 test "new picture settings start a new header" {
