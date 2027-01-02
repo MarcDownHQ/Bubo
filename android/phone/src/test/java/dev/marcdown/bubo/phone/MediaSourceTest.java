@@ -59,6 +59,12 @@ public class MediaSourceTest {
         when(audio.dequeueInputBuffer(20_000)).thenReturn(0);
         when(audio.getInputBuffer(0)).thenReturn(ByteBuffer.allocateDirect(4096));
         when(record.read(any(ByteBuffer.class), anyInt())).thenReturn(4096, -1);
+        when(record.getTimestamp(any(), eq(AudioTimestamp.TIMEBASE_MONOTONIC))).thenAnswer(i -> {
+            AudioTimestamp captured = i.getArgument(0);
+            captured.framePosition = 4800;
+            captured.nanoTime = 1_000_000_000;
+            return AudioRecord.SUCCESS;
+        });
         when(audio.getOutputBuffer(0)).thenReturn(ByteBuffer.wrap(new byte[] {1, 2}));
         when(audio.dequeueOutputBuffer(any(), eq(0L)))
             .thenAnswer(i -> {
@@ -101,6 +107,7 @@ public class MediaSourceTest {
             assertArrayEquals(new int[] {AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME},
                 config.getValue().getMatchingUsages());
             assertTrue(samples.await(5, TimeUnit.SECONDS));
+            verify(audio).queueInputBuffer(0, 0, 4096, 900_000, 0);
             verify(link).sample(Wire.AUDIO, true, 44000 - AudioEncoder.PRIMING_US, new byte[] {1, 2});
             verify(link).sample(Wire.VIDEO, true, 45000, new byte[] {8, 9, 10, 11});
             verify(display).setSurface(null);

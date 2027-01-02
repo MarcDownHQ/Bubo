@@ -10,6 +10,7 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
+import android.media.AudioTimestamp;
 import android.media.projection.MediaProjection;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,7 +26,7 @@ final class AppSource implements Source {
     private static final int MOST_BITS = 8_000_000;
     /** The encoder drops frames that come early, so a limit of 30 would thin out a 30 fps app. */
     private static final int MOST_FPS = 40;
-    private static final long DRIFT_US = 100_000;
+    private static final long DRIFT_US = 30_000;
 
     private final Context context;
     private final MediaProjection projection;
@@ -39,7 +40,8 @@ final class AppSource implements Source {
     private VirtualDisplay display;
     private Outlet link;
     private int volume = -1;
-    private long clock;
+    private final AudioTimestamp captured = new AudioTimestamp();
+    private long clock, frames;
 
     AppSource(Context context, MediaProjection projection, int uid, boolean landscape, Runnable ended) {
         this.context = context;
@@ -94,9 +96,13 @@ final class AppSource implements Source {
 
     private void pumpAudio() { while (running) audio.encode(record::read, this::stamp, link); }
 
+    /** Sound can wait in the buffer, so the time it is read does not say when it was played. */
     private long stamp(int size) {
-        long length = AudioEncoder.duration(size), now = System.nanoTime() / 1000 - length;
-        if (Math.abs(now - clock) > DRIFT_US) clock = Math.max(clock, now);
+        long length = AudioEncoder.duration(size), at = System.nanoTime() / 1000 - length;
+        if (record.getTimestamp(captured, AudioTimestamp.TIMEBASE_MONOTONIC) == AudioRecord.SUCCESS)
+            at = captured.nanoTime / 1000 + AudioEncoder.duration((frames - captured.framePosition) * AudioEncoder.FRAME);
+        frames += size / AudioEncoder.FRAME;
+        if (Math.abs(at - clock) > DRIFT_US) clock = Math.max(clock, at);
         long pts = clock;
         clock += length;
         return pts;
