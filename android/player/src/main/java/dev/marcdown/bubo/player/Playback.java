@@ -1,4 +1,4 @@
-package dev.marcdown.bubo.tv;
+package dev.marcdown.bubo.player;
 
 import android.content.Context;
 import android.media.AudioManager;
@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.Surface;
 import android.view.SurfaceView;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
@@ -21,6 +22,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.DecoderCounters;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.RenderersFactory;
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
@@ -32,8 +34,8 @@ import java.util.TreeSet;
 
 /** Plays one cast. Everything except add() and end() runs on the main thread. */
 @UnstableApi
-final class Playback {
-    interface Events {
+public final class Playback {
+    public interface Events {
         void state(JSONObject state);
         void size(VideoSize size);
         void waiting(boolean waiting, boolean paused);
@@ -56,19 +58,29 @@ final class Playback {
     private int ticks;
     private boolean ready;
 
-    Playback(Context context, SurfaceView surface, JSONObject spec, Events events) {
+    public Playback(Context context, SurfaceView surface, JSONObject spec, Events events) {
+        this(context, new ExoPlayer.Builder(context), context.getSystemService(AudioManager.class), spec, events);
+        player.setVideoSurfaceView(surface);
+    }
+
+    /** Plays into something other than this device's screen and speaker. */
+    public Playback(Context context, Surface surface, RenderersFactory renderers, JSONObject spec, Events events) {
+        this(context, new ExoPlayer.Builder(context, renderers), null, spec, events);
+        player.setVideoSurface(surface);
+    }
+
+    private Playback(Context context, ExoPlayer.Builder builder, AudioManager audio, JSONObject spec, Events events) {
+        this.audio = audio;
         this.spec = spec;
         this.events = events;
         live = spec.optBoolean("live");
-        audio = context.getSystemService(AudioManager.class);
-        player = new ExoPlayer.Builder(context)
+        player = builder
             .setLoadControl(new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(20_000, 50_000, live ? 150 : 700, live ? 250 : 1500)
                 .setPrioritizeTimeOverSizeThresholds(true).build())
             .setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), audio != null)
             .build();
-        player.setVideoSurfaceView(surface);
         player.addListener(new Player.Listener() {
             @Override public void onRenderedFirstFrame() {
                 Log.i(TAG, "firstFrameMs=" + (SystemClock.elapsedRealtime() - created));
@@ -109,9 +121,9 @@ final class Playback {
         }
     }
 
-    static JSONObject capabilities() { return Decoders.capabilities; }
+    public static JSONObject capabilities() { return Decoders.capabilities; }
 
-    static boolean supported(JSONObject spec) {
+    public static boolean supported(JSONObject spec) {
         JSONObject video = spec.optJSONObject("video"), audio = spec.optJSONObject("audio");
         return video != null && video.optString("mime").startsWith("video/") && decodes(video)
             && (audio == null || audio.optString("mime").startsWith("audio/") && decodes(audio));
@@ -135,32 +147,34 @@ final class Playback {
         player.prepare();
     }
 
-    synchronized boolean add(long current, Wire.Frame frame) {
+    public synchronized boolean add(long current, Wire.Frame frame) {
         return current != generation || feed.add(frame);
     }
 
-    synchronized void end(long current) { if (current == generation) feed.end(); }
+    public synchronized void end(long current) { if (current == generation) feed.end(); }
 
-    synchronized void flush(long next) {
+    public synchronized void flush(long next) {
         if (next <= generation) return;
         generation = next;
         load();
     }
 
-    void pause() { player.pause(); }
+    public void pause() { player.pause(); }
 
-    void resume() { player.play(); }
+    public void resume() { player.play(); }
 
     boolean paused() { return !player.getPlayWhenReady(); }
 
-    void volume(double level) {
-        int most = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        if (audio.isVolumeFixed()) player.setVolume((float) level);
-        else audio.setStreamVolume(AudioManager.STREAM_MUSIC, (int) Math.round(level * most), AudioManager.FLAG_SHOW_UI);
+    public void volume(double level) {
+        if (fixed()) player.setVolume((float) level);
+        else audio.setStreamVolume(AudioManager.STREAM_MUSIC,
+            (int) Math.round(level * audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), AudioManager.FLAG_SHOW_UI);
     }
 
+    private boolean fixed() { return audio == null || audio.isVolumeFixed(); }
+
     private double volume() {
-        return audio.isVolumeFixed() ? player.getVolume()
+        return fixed() ? player.getVolume()
             : (double) audio.getStreamVolume(AudioManager.STREAM_MUSIC) / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
     }
 
@@ -189,7 +203,7 @@ final class Playback {
         return state;
     }
 
-    void release() {
+    public void release() {
         main.removeCallbacksAndMessages(null);
         Log.i(TAG, state(player.getCurrentPosition() * 1000).toString());
         player.release();

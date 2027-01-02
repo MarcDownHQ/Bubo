@@ -12,6 +12,9 @@ Bubo sends exactly what the user picked. This is the product's main promise, and
 
 The sender's device name and playback commands go with it.
 
+A cast to [Nightglass on a TV](../architecture/nightglass.md) carries the same picture
+and sound and nothing else, but without encryption.
+
 ## What enforces it
 
 - No protocol message has a field for a URL, title, cookie or header.

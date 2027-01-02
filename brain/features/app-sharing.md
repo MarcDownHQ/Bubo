@@ -16,6 +16,11 @@ in `AppSource` does, so it must stay. The microphone is never used, although
 Android names the permission "record audio". The phone's media volume is set to
 zero during the cast and restored afterwards.
 
+Sound is stamped with the capture time Android reports, because chunks wait in
+the recorder's buffer while the encoders start. Android's own capture path still
+adds about 100 ms on the phone we tested, and does not report it. The AAC encoder
+adds 2048 samples of silence, which `AudioEncoder` subtracts.
+
 An app that blocks screenshots appears black, but its sound may still arrive. The
 cast ends as `sharing` when Android stops the projection, for instance when the
 app closes or the phone locks.

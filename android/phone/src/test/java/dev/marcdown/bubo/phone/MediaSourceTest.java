@@ -59,6 +59,12 @@ public class MediaSourceTest {
         when(audio.dequeueInputBuffer(20_000)).thenReturn(0);
         when(audio.getInputBuffer(0)).thenReturn(ByteBuffer.allocateDirect(4096));
         when(record.read(any(ByteBuffer.class), anyInt())).thenReturn(4096, -1);
+        when(record.getTimestamp(any(), eq(AudioTimestamp.TIMEBASE_MONOTONIC))).thenAnswer(i -> {
+            AudioTimestamp captured = i.getArgument(0);
+            captured.framePosition = 4800;
+            captured.nanoTime = 1_000_000_000;
+            return AudioRecord.SUCCESS;
+        });
         when(audio.getOutputBuffer(0)).thenReturn(ByteBuffer.wrap(new byte[] {1, 2}));
         when(audio.dequeueOutputBuffer(any(), eq(0L)))
             .thenAnswer(i -> {
@@ -101,11 +107,14 @@ public class MediaSourceTest {
             assertArrayEquals(new int[] {AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME},
                 config.getValue().getMatchingUsages());
             assertTrue(samples.await(5, TimeUnit.SECONDS));
-            verify(link).sample(Wire.AUDIO, true, 44000, new byte[] {1, 2});
+            verify(audio).queueInputBuffer(0, 0, 4096, 900_000, 0);
+            verify(link).sample(Wire.AUDIO, true, 44000 - AudioEncoder.PRIMING_US, new byte[] {1, 2});
             verify(link).sample(Wire.VIDEO, true, 45000, new byte[] {8, 9, 10, 11});
             verify(display).setSurface(null);
             verify(display).setSurface(surface);
             assertEquals(0, manager.getStreamVolume(AudioManager.STREAM_MUSIC));
+            source.volume(.5);
+            source.restart(0);
             source.slow();
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(15000, TimeUnit.MILLISECONDS);
             verify(video).setParameters(argThat(b -> b.getInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE) == 4_800_000));
@@ -123,6 +132,18 @@ public class MediaSourceTest {
         verify(video).release();
         verify(record).release();
         verify(display).release();
+    }
+
+    @Test
+    public void volumeScalesTheSound() {
+        ByteBuffer pcm = ByteBuffer.allocate(6).order(java.nio.ByteOrder.nativeOrder());
+        pcm.asShortBuffer().put(new short[] {1000, -400, 80});
+        AudioEncoder.scale(pcm, 4, 1);
+        assertEquals(1000, pcm.getShort(0));
+        AudioEncoder.scale(pcm, 4, .25f);
+        assertEquals(250, pcm.getShort(0));
+        assertEquals(-100, pcm.getShort(2));
+        assertEquals("only what was read is changed", 80, pcm.getShort(4));
     }
 
     @Test

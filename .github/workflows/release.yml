@@ -84,5 +84,5 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS)
           kind=--latest
           case $GITHUB_REF_NAME in *-*) kind=--prerelease ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/bubo-* dist/SHA256SUMS --verify-tag "$kind" \
+          gh release create "$GITHUB_REF_NAME" dist/bubo* dist/SHA256SUMS --verify-tag "$kind" \
             --title "Bubo ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md

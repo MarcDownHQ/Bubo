@@ -2,7 +2,7 @@
 
 | What | Command | Needs |
 |---|---|---|
-| Protocol, pairing and TV timing | `cd android && ./gradlew :core:testDebugUnitTest :phone:testDebugUnitTest :tv:testDebugUnitTest` | JDK 21, Android SDK |
+| Protocol, pairing and TV timing | `cd android && ./gradlew :core:testDebugUnitTest :player:testDebugUnitTest :phone:testDebugUnitTest :tv:testDebugUnitTest` | JDK 21, Android SDK |
 | Helper unit tests | `cd desktop && blood test` | Blood 0.0.28 and the native dependencies in the main README |
 | Pairing and dual TCP | `node bridge.cjs` | A built helper and OpenSSL CLI |
 | Discovery | `node discovery.cjs` | A built helper, Linux user/network namespaces and iproute2 |

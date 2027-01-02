@@ -9,6 +9,7 @@ import android.util.Base64;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import dev.marcdown.bubo.core.Link;
+import dev.marcdown.bubo.core.Outlet;
 import dev.marcdown.bubo.core.Wire;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -25,7 +26,7 @@ final class FileSource implements Source {
     private final JSONObject spec;
     final long duration;
     final Uri uri;
-    private Link link;
+    private Outlet link;
     private long seek = -1;
     private boolean closed;
 
@@ -78,7 +79,7 @@ final class FileSource implements Source {
 
     @Override public JSONObject spec() { return spec; }
 
-    @Override public synchronized void start(Link link) {
+    @Override public synchronized void start(Outlet link) {
         this.link = link;
         new Thread(this::run, "file").start();
     }

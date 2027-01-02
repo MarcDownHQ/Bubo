@@ -73,6 +73,63 @@ class MainActivityTest {
         text("Not seen on the network").assertExists()
     }
 
+    @Test fun nightglassIsAddedWithAnAddressAndCode() {
+        val networks = app.getSystemService(android.net.ConnectivityManager::class.java)
+        shadowOf(networks).clearAllNetworks()
+        tap("Use Nightglass on a TV")
+        text("Connect to Wi-Fi to see the address").assertExists()
+        tap("Cancel")
+        assertNull(tvs.peers.find(Nightglass.ID))
+        val wifi = org.robolectric.shadows.ShadowNetwork.newInstance(7)
+        val can = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance()
+        shadowOf(can).addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+        shadowOf(can).addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+        val link = android.net.LinkProperties()
+        for (each in listOf("fe80::1", "8.8.8.8", "192.168.1.20"))
+            org.robolectric.util.ReflectionHelpers.callInstanceMethod<Boolean>(link, "addLinkAddress",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(android.net.LinkAddress::class.java,
+                    org.robolectric.util.ReflectionHelpers.callConstructor(android.net.LinkAddress::class.java,
+                        org.robolectric.util.ReflectionHelpers.ClassParameter.from(InetAddress::class.java, InetAddress.getByName(each)),
+                        org.robolectric.util.ReflectionHelpers.ClassParameter.from(Int::class.javaPrimitiveType!!, 24))))
+        shadowOf(networks).addNetwork(wifi, null)
+        shadowOf(networks).setNetworkCapabilities(wifi, can)
+        shadowOf(networks).setLinkProperties(wifi, link)
+        tap("Use Nightglass on a TV")
+        val code = Nightglass.code(CastService.settings(app)).chunked(4).joinToString(" ")
+        text("Address 192.168.1.20 · Code $code").assertExists()
+        tap("Done")
+        compose.waitForIdle()
+        assertEquals(Nightglass.ID, CastService.settings(app).getString("tv", null))
+        assertTrue(tvs.list().single().online)
+        text("Address 192.168.1.20 · Code $code").assertExists()
+        icon("Manage TVs and browsers")
+        text("Use Nightglass on a TV").assertDoesNotExist()
+        shadowOf(networks).setLinkProperties(wifi, android.net.LinkProperties())
+        assertNull(tvs.address())
+        shadowOf(networks).setLinkProperties(wifi, null)
+        assertNull(tvs.address())
+    }
+
+    @Test fun nightglassCanBeAddedFromTheSettings() {
+        add(room)
+        icon("Manage TVs and browsers")
+        tap("Use Nightglass on a TV")
+        text(app.getString(R.string.nightglass_install)).assertExists()
+        tap("Cancel")
+        text("Kitchen").assertExists()
+    }
+
+    @Test fun aNewCastClearsTheLastMessage() {
+        CastService.ended = "sharing"
+        redraw()
+        text(app.getString(R.string.end_sharing)).assertExists()
+        val service = mock(CastService::class.java)
+        `when`(service.cast()).thenReturn(Cast(service, mock(Link::class.java), room, null, null))
+        CastService.running = service
+        redraw()
+        text(app.getString(R.string.end_sharing)).assertDoesNotExist()
+    }
+
     private fun discover() {
         val info = NsdServiceInfo().apply {
             serviceName = room.name

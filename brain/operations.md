@@ -2,9 +2,9 @@
 
 ## Build
 
-`./build.sh` checks, tests and packages everything except Nightglass into
-`dist/` with a `SHA256SUMS` file. `./nightglass/build.sh` adds the companion and
-the Wasm provider and needs the main build first. APKs use the local debug key
+`./build.sh` checks, tests and packages everything except the Nightglass
+companion into `dist/` with a `SHA256SUMS` file. `./nightglass/build.sh` adds the
+companion and needs the main build first. APKs use the local debug key
 unless there is a [release key](#release-key).
 
 ## Install
@@ -27,10 +27,10 @@ and the [test guide](../test/README.md) lists requirements and device exercises.
 | Phone, TV | Android keystore, alias `identity` | The private key. It cannot be exported. |
 | Phone, TV | `peers` preferences | Paired devices. The phone also keeps the last address that worked. |
 | Phone | `browsers` preferences | One random key per linked browser |
+| Phone | `settings` preferences | The chosen TV, browser casting, and the code and random address for Nightglass |
 | Phone | `cast_rotation` preferences | Rotation settings to restore, only during app sharing |
 | Desktop | `$BUBO_HOME`, else `$XDG_CONFIG_HOME/bubo` or `~/.config/bubo` | `identity.pem`, `tvs.json`, `bridge.lock` |
 | Extension | `chrome.storage.local` | The last TV and, on Android, the phone link key |
-| Nightglass receiver | `$XDG_CONFIG_HOME/bubo-nightglass` or `~/.config/bubo-nightglass` | `receiver.pem`, `key`, one file per approved sender under `peers/` |
 
 Android backup is off, so a reinstall makes a new identity and every pairing
 has to be repeated. Changing an application ID has the same effect.
@@ -39,13 +39,13 @@ has to be repeated. Changing an application ID has the same effect.
 
 | Port | Listener | Reachable from |
 |---|---|---|
-| TCP 46980 | TV app, Nightglass receiver | Local network addresses |
+| TCP 46980 | TV app | Local network addresses |
 | TCP 46981 | Phone app's browser bridge, when turned on | The phone itself |
-| TCP 46982 | Nightglass player endpoint | The computer itself |
+| TCP 46984 | Phone app, during a cast to Nightglass | Local network addresses |
 | UDP 5353 | mDNS | Local network |
 
 If 46980 is taken, the TV app picks a free port, advertises it and shows it with
-the address. The Nightglass receiver stops with an error instead.
+the address. If 46984 is taken, the cast to Nightglass ends with an error.
 
 ## Release
 
@@ -62,11 +62,11 @@ Pushing a `v*.*.*` tag starts [release.yml](../.github/workflows/release.yml):
 2. The full CI job runs on the tagged commit.
 3. `build.sh` runs on Ubuntu 24.04 with the release key. The job checks both
    certificates.
-4. The GitHub release gets the two APKs, the extension, the desktop helper and
-   `SHA256SUMS`. A tag with a suffix, such as `v2.0.0-beta.1`, is a pre-release.
+4. The GitHub release gets the two APKs, the extension, the desktop helper, the
+   Nightglass plugin and `SHA256SUMS`. A tag with a suffix, such as `v2.0.0-beta.1`, is a pre-release.
 
 A pre-release tag keeps the plain version in the version files and still needs
-a higher Android version code. Nightglass is not part of the release.
+a higher Android version code. The Nightglass companion is not part of the release.
 
 The released helper needs OpenSSL 3 and glibc 2.36 or later. A helper built on a
 distribution with OpenSSL 4 needs OpenSSL 4.

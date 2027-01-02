@@ -244,6 +244,30 @@ public class CastServiceTest {
         }
     }
 
+    @Test public void nightglassGetsAppsDirectlyAndEverythingElseThroughThisPhone() {
+        Tvs.of(service).peers.save(Nightglass.peer("Nightglass"));
+        MediaProjection projection = mock(MediaProjection.class);
+        try (var servers = mockConstruction(Nightglass.class); var relays = mockConstruction(Relay.class);
+             var given = mockStatic(Nightglass.class, CALLS_REAL_METHODS)) {
+            Nightglass server = mock(Nightglass.class);
+            given.when(() -> Nightglass.open(any())).thenReturn(server);
+            start(share(projection).putExtra(CastService.TV, Nightglass.ID));
+            Cast app = service.cast();
+            assertSame(server, app.link);
+            app.volume(.5);
+            app.stopped("lost");
+            idle();
+            assertNull(service.cast());
+            JSONObject spec = Wire.message("spec", "live", true);
+            Cast tab = service.browser(Nightglass.peer("Nightglass"), spec, message -> {});
+            assertSame(relays.constructed().get(0), tab.link);
+            verify(relays.constructed().get(0)).cast(anyString(), same(spec), same(tab));
+            tab.volume(1);
+            tab.stopped("user");
+            idle();
+        }
+    }
+
     @Test public void identityFailureClosesTheProjection() {
         MediaProjection projection = mock(MediaProjection.class);
         try (var identity = mockStatic(Identity.class)) {

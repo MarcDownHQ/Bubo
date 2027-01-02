@@ -15,7 +15,6 @@ in the handshake callback and then compares fingerprints itself:
   handshake and the TV's `Session` looks it up before anything but pairing.
 - **Desktop** compares inside OpenSSL's verify callback, in constant time, so a
   wrong certificate fails the handshake. During pairing there is no pin yet.
-- **Nightglass** requires a file named after the fingerprint under `peers/`.
 
 On Android 8 and 9 the TV passes Conscrypt to `Identity.load`, because the system
 has no TLS 1.3 there. The checks above stay the same. The TV session tests run as
@@ -23,6 +22,9 @@ Android 8 and Android 15.
 
 Removing one of these comparisons would silently trust anyone on the network.
 The tests replace the TV with another identity to catch it.
+
+A cast to [Nightglass on a TV](nightglass.md#finding-the-cast) has no identities. It
+relies on a code and a random address, without encryption.
 
 Addresses must be private, link-local, unique-local or loopback, on both the
 dialing and the listening side.
@@ -67,6 +69,5 @@ under a file lock and is replaced atomically.
 - [Desktop TLS](../../desktop/native/tls.c)
 - [Desktop pairing](../../desktop/pair.blood)
 - [Desktop store](../../desktop/store.blood)
-- [Nightglass TLS](../../nightglass/companion/src/receiver/tls.rs)
 - [Pairing and replacement TV test](../../test/bridge.cjs)
 - [TV session tests](../../android/tv/src/test/java/dev/marcdown/bubo/tv/ReceiverTest.java)

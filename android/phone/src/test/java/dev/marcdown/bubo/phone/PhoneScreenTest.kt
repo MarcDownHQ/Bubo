@@ -75,9 +75,7 @@ class PhoneScreenTest {
         )
         compose.setContent {
             MaterialTheme(colorScheme = flightColors()) {
-                PhoneScreen(info, null, emptyList(), "", false, false, {}, {}, {}, {}, {}, {}, {}) {
-                    actions.add("stop")
-                }
+                PhoneScreen(info, null, emptyList(), "", false, false, {}, {}, {}, {}, {}, {}, {}, { actions.add("stop") })
             }
         }
         compose.onNodeWithContentDescription("Play").performClick()
@@ -87,6 +85,21 @@ class PhoneScreenTest {
         compose.onNodeWithContentDescription("TV volume").performSemanticsAction(SemanticsActions.SetProgress) { it(.75f) }
         compose.onNodeWithText("Stop casting").performScrollTo().performClick()
         assertEquals(listOf("toggle 0", "seek 10", "seek -10", "position 15000000", "volume 0.75", "stop"), actions)
+    }
+
+    @Test fun nightglassShowsWhatToTypeUntilTheTvIsWatching() {
+        val tv = TvInfo("n", "Nightglass", true, true, "Address 192.168.1.20 · Code 1234 5678")
+        var state by mutableStateOf("buffering")
+        compose.setContent {
+            MaterialTheme(colorScheme = flightColors()) {
+                PhoneScreen(PlaybackInfo(Any(), tv.name, state, 0, 0, .5f, null, true, { _, _ -> }, {}, {}), null,
+                    listOf(tv), tv.id, false, false, {}, {}, {}, {}, {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithText(tv.setup!!).assertExists()
+        compose.onNodeWithText("Open the Bubo Cast channel in Nightglass on the TV.").assertExists()
+        state = "playing"
+        compose.onNodeWithText(tv.setup).assertDoesNotExist()
     }
 
     @Test @Config(qualifiers = "w400dp-h800dp-night")

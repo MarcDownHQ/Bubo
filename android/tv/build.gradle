@@ -53,7 +53,7 @@ dependencies {
     implementation project(':design')
     implementation 'androidx.activity:activity-compose:1.11.0'
     implementation 'androidx.tv:tv-material:1.1.0'
-    implementation 'androidx.media3:media3-exoplayer:1.9.0'
+    implementation project(':player')
     implementation 'org.conscrypt:conscrypt-android:2.10.0'
     testImplementation 'junit:junit:4.13.2'
 }

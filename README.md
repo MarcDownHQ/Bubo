@@ -14,9 +14,9 @@ See [Continuous integration](test/README.md#continuous-integration) for the auto
 
 ## Set up Bubo
 
-Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.28, a C compiler, OpenSSL 3 or later, Node.js 26, pnpm 10.33.0 and `zip`. Install development headers for OpenSSL. The build runs the tests and writes the apps, Linux helper, extension archive and checksums to `dist/`.
+Run `./build.sh` on Linux with JDK 21, Android SDK platform 36, Blood 0.0.28, a C compiler, OpenSSL 3 or later, Node.js 26, pnpm 10.33.0, `zip` and Rust with the `wasm32-wasip2` target. Install development headers for OpenSSL. The build runs the tests and writes the apps, Linux helper, extension archive, Nightglass plugin and checksums to `dist/`.
 
-**Upgrading to v2?** Update the TV, senders and any Nightglass receivers together. They use `_bubo._tcp` for discovery and a new pairing label. On desktop, rerun `./dist/bubo-bridge install`, reload the extension and pair your TVs again. If Android installs a second copy, see [Switching Android apps](#switching-android-apps).
+**Upgrading to v2?** Update the TV and senders together. They use `_bubo._tcp` for discovery and a new pairing label. On desktop, rerun `./dist/bubo-bridge install`, reload the extension and pair your TVs again. If Android installs a second copy, see [Switching Android apps](#switching-android-apps).
 
 Install `dist/bubo-tv.apk` on Android TV 8 or later. Open Bubo TV. Connect your phone or computer to the same network. If you use a VPN, allow local traffic. If discovery fails, choose “Add by address” and enter the address shown in Bubo TV.
 
@@ -39,9 +39,9 @@ For local files, tap "Video from this phone". For Brave, link the extension to t
 
 The helper stores its identity and paired TVs in `$XDG_CONFIG_HOME/bubo` or `~/.config/bubo`. Set `BUBO_HOME` to choose another directory. A fresh directory creates a new identity and starts with no paired TVs.
 
-### Nightglass on Linux
+### Nightglass
 
-[Set up Nightglass](nightglass/README.md) to watch Bubo live casts as a channel or cast eligible Nightglass channels to a paired Bubo TV.
+If your TV has Nightglass but not Bubo TV, install `dist/bubo.wasm` in Nightglass and [cast to it from your phone](nightglass/README.md#cast-to-nightglass-on-a-tv). Nightglass on Linux can also [cast its channels to Bubo TV](nightglass/README.md#cast-a-nightglass-channel-to-bubo-tv).
 
 ## Cast a video
 

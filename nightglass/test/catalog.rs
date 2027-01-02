@@ -1,102 +1,159 @@
 use super::*;
 
-#[test]
-fn catalog_requires_a_receiver_key() {
-    for key in ["".into(), "0".repeat(63), "g".repeat(64)] {
-        let config = vec![("key".into(), key)];
-        assert!(matches!(Bubo::load_catalog(config), Err(Error::Setting(_))));
-    }
-    let config = vec![("key".into(), "A".repeat(64))];
-    let catalog = Bubo::load_catalog(config).unwrap();
-    assert_eq!(catalog.channels.len(), 1);
-    let channel = &catalog.channels[0];
-    assert_eq!(channel.stream, STREAM);
-    assert!(channel.headers.is_empty());
+const NOW: u128 = 1_798_675_200_000;
+
+fn with(address: &str, code: &str) -> Config {
+    vec![
+        ("address".into(), address.into()),
+        ("code".into(), code.into()),
+    ]
 }
 
 fn config() -> Config {
-    vec![("key".into(), format!(" {} ", "A".repeat(64)))]
+    with(" 192.168.1.20 ", " 1234 5678 ")
 }
 
 fn channel() -> Channel {
     Bubo::load_catalog(config()).unwrap().channels.remove(0)
 }
 
-fn status(code: u16) -> Result<Playback, Error> {
-    resolve(config(), channel(), |request| {
-        assert_eq!(request.url, "http://127.0.0.1:46982/status");
+fn ask(
+    config: &Config,
+    channel: &Channel,
+    reply: Result<(u16, &[u8]), Error>,
+) -> Result<Playback, Error> {
+    resolve(config, channel, NOW, |request| {
+        assert!(request.url.ends_with("/status"));
         assert_eq!(request.method, "GET");
         assert!(request.body.is_none() && request.browser.is_none());
         assert_eq!(
             request.headers,
-            [("Authorization".into(), format!("Bearer {}", "a".repeat(64)))]
+            [
+                ("Authorization".into(), "Bearer 12345678".into()),
+                ("X-Bubo-Time".into(), NOW.to_string()),
+            ]
         );
-        Ok(Response {
-            status: code,
+        reply.map(|(status, body)| Response {
+            status,
             headers: vec![],
-            body: vec![],
+            body: body.into(),
         })
     })
 }
 
+fn answer(status: u16, body: &[u8]) -> Result<Playback, Error> {
+    ask(&config(), &channel(), Ok((status, body)))
+}
+
+fn rejects(config: Config, name: &str) {
+    for result in [
+        Bubo::load_catalog(config.clone()).map(|_| ()),
+        Bubo::stream_url(config.clone(), channel()).map(|_| ()),
+    ] {
+        assert!(
+            matches!(&result, Err(Error::Setting(setting)) if setting == name),
+            "{config:?}"
+        );
+    }
+}
+
 #[test]
-fn receiver_requires_a_secret_and_cannot_recast() {
+fn describes_one_live_channel_that_cannot_be_shared() {
     let provider = Bubo::describe();
     assert_eq!(provider.id, "bubo");
     assert!(provider.resolves_streams);
-    assert_eq!(provider.fields.len(), 1);
-    let key = &provider.fields[0];
-    assert!(key.required && matches!(key.kind, FieldKind::Secret));
-    assert_eq!(key.key, "key");
-    assert!(matches!(Bubo::load_catalog(vec![]), Err(Error::Setting(_))));
-    assert!(!<Bubo as sharing::Guest>::shareable(config(), channel()));
+    let keys: Vec<_> = provider.fields.iter().map(|f| f.key.as_str()).collect();
+    assert_eq!(keys, ["address", "code"]);
+    for field in &provider.fields {
+        assert!(field.required && matches!(field.kind, FieldKind::Text));
+    }
+    let catalog = Bubo::load_catalog(config()).unwrap();
+    assert_eq!(catalog.channels.len(), 1);
+    let channel = &catalog.channels[0];
+    assert_eq!(channel.name, "Bubo Cast");
+    assert_eq!(channel.stream, STREAM);
+    assert!(channel.headers.is_empty());
+    assert!(!<Bubo as sharing::Guest>::shareable(
+        config(),
+        channel.clone()
+    ));
 }
 
 #[test]
-fn only_the_local_live_stream_can_receive_credentials() {
-    let mut invalid = channel();
-    invalid.stream = "https://example.invalid/stream".into();
-    assert!(matches!(
-        Bubo::stream_url(config(), invalid),
-        Err(Error::BadResponse(_))
-    ));
-    let mut other = channel();
-    other.id = "replay".into();
-    assert!(matches!(
-        Bubo::stream_url(config(), other),
-        Err(Error::BadResponse(_))
-    ));
-    assert!(matches!(
-        Bubo::stream_url(vec![], channel()),
-        Err(Error::Setting(_))
-    ));
-    let playback = status(200).unwrap();
-    assert_eq!(playback.url, STREAM);
-    assert_eq!(playback.headers, [authorization(&config()).unwrap()]);
-    assert!(!playback.relay.unwrap().filter);
+fn requires_an_ipv4_address_with_an_optional_port() {
+    rejects(vec![("code".into(), "12345678".into())], "address");
+    for address in [
+        "",
+        " ",
+        "phone.local",
+        "192.168.1",
+        "192.168.1.256",
+        "::1",
+        "http://192.168.1.20",
+        "192.168.1.20/status",
+        "192.168.1.20:",
+        "192.168.1.20:65536",
+        "192.168.1.20:0",
+        "192.168.1.20:+80",
+        "192.168.1.20:1:2",
+        "user@192.168.1.20",
+    ] {
+        rejects(with(address, "12345678"), "address");
+    }
 }
 
 #[test]
-fn idle_auth_and_network_states_remain_distinct() {
-    let Err(Error::ActionRequired(prompt)) = status(204) else {
-        panic!("Idle receiver should prompt the user");
+fn requires_an_eight_digit_code() {
+    rejects(vec![("address".into(), "192.168.1.20".into())], "code");
+    for code in ["", " ", "1234567", "123456789", "1234567a", "123456é"] {
+        rejects(with("192.168.1.20", code), "code");
+    }
+}
+
+#[test]
+fn plays_the_playlist_of_the_phone_directly() {
+    for (address, base) in [
+        (" 192.168.1.20 ", "http://192.168.1.20:46984"),
+        ("192.168.1.20:8080", "http://192.168.1.20:8080"),
+    ] {
+        let config = with(address, "1234 5678");
+        let playback = ask(&config, &channel(), Ok((200, b"/secret/live.m3u8"))).unwrap();
+        assert_eq!(playback.url, format!("{base}/secret/live.m3u8"));
+        assert!(playback.headers.is_empty() && playback.relay.is_none());
+    }
+}
+
+#[test]
+fn asks_to_start_a_cast_when_the_phone_does_not_answer() {
+    let result = ask(&config(), &channel(), Err(Error::Network("offline".into())));
+    let Err(Error::ActionRequired(prompt)) = result else {
+        panic!("An idle phone should prompt the user");
     };
     assert_eq!(prompt.retry_in, Some(2));
     assert!(prompt.message.contains("Bubo"));
-    for code in [401, 403] {
-        assert!(matches!(status(code), Err(Error::AuthFailed)));
-    }
-    assert!(matches!(status(500), Err(Error::Http(500))));
-    let offline = resolve(config(), channel(), |_| {
-        Err(Error::Network("offline".into()))
-    });
-    assert!(
-        matches!(offline, Err(Error::Network(message)) if message.contains("bubo-nightglass receive"))
-    );
 }
 
 #[test]
-fn receiver_rejects_replay_and_on_demand_media() {
+fn separates_a_refused_code_from_a_bad_answer() {
+    for status in [401, 403] {
+        assert!(matches!(answer(status, b""), Err(Error::AuthFailed)));
+    }
+    assert!(matches!(answer(500, b""), Err(Error::Http(500))));
+    for body in [
+        &b""[..],
+        b"\xff/live.m3u8",
+        b"secret/live.m3u8",
+        b"/secret/live.mkv",
+        b"http://192.0.2.1/live.m3u8",
+    ] {
+        assert!(matches!(answer(200, body), Err(Error::BadResponse(_))));
+    }
+}
+
+#[test]
+fn rejects_other_channels_replay_and_on_demand_media() {
+    let mut other = channel();
+    other.id = "replay".into();
     let series = Series {
         id: "series".into(),
         name: "Series".into(),
@@ -132,6 +189,8 @@ fn receiver_rejects_replay_and_on_demand_media() {
     };
     assert!(Bubo::episodes(config(), series.clone()).unwrap().is_empty());
     for result in [
+        ask(&config(), &other, Ok((200, b"/secret/live.m3u8"))),
+        Bubo::stream_url(config(), other),
         Bubo::catchup_url(config(), channel(), 0, 60),
         Bubo::movie_url(config(), movie),
         Bubo::episode_url(config(), series, episode),

@@ -1,16 +1,17 @@
 const assert = require("node:assert/strict");
-const { execFile, execFileSync, spawn, spawnSync } = require("node:child_process");
+const { execFileSync, spawn, spawnSync } = require("node:child_process");
 const { once } = require("node:events");
-const { X509Certificate } = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 const readline = require("node:readline");
 const { setTimeout: delay } = require("node:timers/promises");
-const { promisify } = require("node:util");
+const { FakeTV, ogg } = require("../../test/tv.cjs");
 
 const cli = process.argv[2] || "dist/bubo-nightglass";
+const phoneCode = "12345678";
+const phonePath = "/" + "cd".repeat(16) + "/live.m3u8";
 const children = new Set();
 
 async function timeout(promise, label, ms = 20000) {
@@ -41,128 +42,78 @@ function start(binary, ...args) {
             assert(!done, binary + " exited early during " + args[0]);
             return value;
         },
-        async stop(signal) {
-            if (signal) child.kill(signal);
+        async stop() {
             child.stdin.end();
             assert.equal(await timeout(exit, binary + " shutdown", 5000), 0);
         },
     };
 }
 
-async function discover() {
-    const bridge = start("dist/bubo-bridge", "chrome-extension://lnbekcaficdfkghlnghbbboehooncfgl/");
-    let pending = Buffer.alloc(0);
-    for await (const chunk of bridge.child.stdout) {
-        pending = Buffer.concat([pending, chunk]);
-        while (pending.length >= 4) {
-            const size = pending.readUInt32LE();
-            if (pending.length < size + 4) break;
-            const { tvs } = JSON.parse(pending.subarray(4, size + 4));
-            pending = pending.subarray(size + 4);
-            if (!tvs?.length) continue;
-            assert.equal(tvs.length, 1);
-            const [tv] = tvs;
-            assert(tv.online && !tv.paired && tv.name === "Nightglass");
-            await bridge.stop();
-            return tv.id;
-        }
+function decode(folder, { samples }) {
+    const tracks = [1, 2].map(type => samples.filter(s => s.type === type));
+    const [video, audio] = tracks.map(track => track.map(s => s.data));
+    for (const [codec, data] of [["h264", Buffer.concat(video)], ["opus", ogg(audio)]]) {
+        const file = folder + "/received." + codec;
+        fs.writeFileSync(file, data);
+        const { streams } = JSON.parse(execFileSync("ffprobe", [
+            "-v", "error", "-count_frames", "-show_entries", "stream=codec_name,nb_read_frames", "-of", "json", file,
+        ], { timeout: 15000 }));
+        assert.deepEqual(streams.map(s => s.codec_name), [codec]);
+        assert(streams[0].nb_read_frames >= 55, codec + " frames decoded " + streams[0].nb_read_frames);
     }
-    throw new Error("Missing mDNS announcement");
-}
-
-async function decode(url) {
-    const { stdout } = await promisify(execFile)("ffprobe", [
-        "-v", "error", "-analyzeduration", "500000", "-probesize", "1000000",
-        "-read_intervals", "%+3", "-show_frames", "-show_streams",
-        "-show_entries", "stream=codec_name:frame=media_type,best_effort_timestamp_time",
-        "-of", "json", url,
-    ], { timeout: 15000 });
-    const { frames, streams } = JSON.parse(stdout);
-    assert.deepEqual(streams.map(s => s.codec_name), ["h264", "opus"]);
-    const times = ["video", "audio"].map(type => {
-        const track = frames.filter(f => f.media_type === type);
-        assert(track.length >= 55, type + " frames decoded " + track.length);
-        return Number(track.at(-1).best_effort_timestamp_time);
-    });
+    const times = tracks.map(track => track.at(-1).pts / 1e6);
     assert(Math.abs(times[0] - times[1]) < 0.15, "A/V timestamps " + times.join(" and "));
 }
 
-function request(resource, key) {
-    return fetch("http://127.0.0.1:46982/" + resource, {
-        headers: { Authorization: "Bearer " + key }, signal: AbortSignal.timeout(2000),
+async function check(folder, url) {
+    fs.mkdirSync(folder);
+    Object.assign(process.env, { HOME: folder, BUBO_HOME: folder + "/sender", NO_PROXY: "*", no_proxy: "*" });
+    const tv = new FakeTV(folder);
+    const phone = http.createServer((req, res) => {
+        assert.equal(req.url, "/status");
+        assert(Math.abs(Date.now() - req.headers["x-bubo-time"]) < 10000);
+        const allowed = req.headers.authorization === "Bearer " + phoneCode;
+        res.writeHead(allowed ? 200 : 403).end(allowed ? phonePath : "");
     });
-}
+    try {
+        const pair = start(cli, "pair", "127.0.0.1:" + await tv.listen());
+        const [digits] = await timeout(once(tv, "code"), "pairing code");
+        pair.send(digits);
+        const id = await pair.line();
+        assert.equal(id, tv.fingerprint.toString("hex").slice(0, 16));
+        await pair.stop();
+        const list = execFileSync(cli, ["list"], { timeout: 15000 });
+        assert.deepEqual(JSON.parse(list), [{ id, name: "Test TV" }]);
+        console.log("Paired and listed the TV");
 
-async function check(folder, url, legacy) {
-    Object.assign(process.env, {
-        HOME: folder, XDG_CONFIG_HOME: legacy ? folder : "", BUBO_HOME: folder + "/sender", NO_PROXY: "*", no_proxy: "*",
-    });
-    let expectedId;
-    if (legacy) {
-        const profile = folder + "/bubo-nightglass";
-        fs.mkdirSync(profile, { recursive: true, mode: 0o700 });
-        const cert = execFileSync("openssl", [
-            "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
-            "-nodes", "-days", "3650", "-subj", "/CN=Bubo Nightglass", "-keyout", profile + "/receiver.pem",
-        ], { stdio: ["ignore", "pipe", "ignore"] });
-        expectedId = new X509Certificate(cert).fingerprint256.replaceAll(":", "").slice(0, 16).toLowerCase();
-        fs.appendFileSync(profile + "/receiver.pem", cert);
-        fs.writeFileSync(profile + "/key", "ab".repeat(32), { mode: 0o600 });
-    }
-    const receiver = start(cli, "receive");
-    const keyLine = await receiver.line();
-    assert(/^Receiver key: [a-f0-9]{64}$/.test(keyLine));
-    const key = keyLine.split(" ").at(-1);
-    if (legacy) assert(key === "ab".repeat(32));
-    assert.match(await receiver.line(), /10\.77\.0\.1/);
-    const discovered = await timeout(discover(), "mDNS");
-    if (legacy) assert.equal(discovered, expectedId);
-    for (const resource of ["status", "live.mkv"]) {
-        assert.equal((await request(resource, "wrong")).status, 401);
-    }
-    const pair = start(cli, "pair", "10.77.0.1:46980");
-    const code = (await receiver.line()).split(" ").at(-1);
-    assert.match(code, /^[0-9]{6}$/);
-    pair.send(code);
-    assert.match(await receiver.line(), /Allow/);
-    receiver.send("allow " + code);
-    const id = await pair.line();
-    assert.equal(id, discovered);
-    await pair.stop();
-    await receiver.stop("SIGINT");
+        const host = start("nightglass/target/test-nightglass-host");
+        for (const text of ["127.0.0.1", phoneCode, url]) host.send(text);
+        const outgoing = await host.line();
+        assert(outgoing.startsWith("http://127.0.0.1:") && outgoing !== url);
+        phone.listen(46984, "127.0.0.1");
+        await once(phone, "listening");
+        host.send("play");
+        assert.equal(await host.line(), "http://127.0.0.1:46984" + phonePath);
+        console.log("Resolved the phone playlist");
 
-    const restarted = start(cli, "receive");
-    const restartedKey = await restarted.line();
-    assert(restartedKey === keyLine);
-    assert.match(await restarted.line(), /10\.77\.0\.1/);
-    const list = execFileSync(cli, ["list"], { timeout: 15000 });
-    assert.deepEqual(JSON.parse(list), [{ id, name: "Nightglass" }]);
-    console.log("Discovered, paired and listed Nightglass after restart");
-
-    const host = start("nightglass/target/test-nightglass-host");
-    host.send(key);
-    host.send(url);
-    const outgoing = await host.line();
-    assert(outgoing.startsWith("http://127.0.0.1:") && outgoing !== url);
-    const cast = start(cli, "cast", id);
-    cast.send(outgoing);
-    assert.equal(await cast.line(), "ready");
-    for (let i = 0; i < 50; i++) {
-        const response = await request("status", key);
-        await response.body?.cancel();
-        if (response.status === 200) break;
-        assert(i < 49, "No picture");
-        await delay(100);
+        const cast = start(cli, "cast", id);
+        cast.send(outgoing);
+        assert.equal(await cast.line(), "ready");
+        const [received] = tv.casts;
+        for (let i = 0; !(received.samples.at(-1)?.pts > 3e6); i++) {
+            assert(i < 100, "Incomplete cast");
+            await delay(100);
+        }
+        await cast.stop();
+        host.send("stop");
+        await host.stop();
+        decode(folder, received);
+        console.log("Decoded H.264 and Opus through the relay for " + new URL(url).pathname);
+    } finally {
+        tv.close();
+        phone.close();
+        phone.closeAllConnections();
     }
-    host.send("play");
-    const playback = await host.line();
-    assert(playback.startsWith("http://127.0.0.1:") && !playback.includes(key));
-    await decode(playback);
-    await cast.stop();
-    host.send("stop");
-    await host.stop();
-    await restarted.stop("SIGTERM");
-    console.log("Decoded H.264 and Opus through both relays for " + new URL(url).pathname);
 }
 
 function verifyInstall(folder) {
@@ -194,8 +145,8 @@ function verifyInstall(folder) {
 }
 
 async function main() {
-    assert.match(execFileSync(cli, ["--help"], { encoding: "utf8" }), /receive .*list .*pair .*cast/);
-    assert.equal(spawnSync(cli, ["pair"]).status, 2);
+    assert.match(execFileSync(cli, ["--help"], { encoding: "utf8" }), /bubo-nightglass list .*pair .*cast/);
+    for (const args of [[], ["pair"], ["receive"]]) assert.equal(spawnSync(cli, args).status, 2);
     assert.equal(spawnSync(cli, ["cast", "invalid"], { input: "https://example.com\n" }).status, 1);
     const fixture = execFileSync("ffmpeg", [
         "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=480x270:rate=30",
@@ -216,8 +167,8 @@ async function main() {
         server.listen(0, "127.0.0.1");
         await once(server, "listening");
         const url = "http://127.0.0.1:" + server.address().port;
-        await check(folder + "/ts", url + "/fixture.ts", true);
-        await check(folder + "/hls", url + "/live.m3u8", false);
+        await check(folder + "/ts", url + "/fixture.ts");
+        await check(folder + "/hls", url + "/live.m3u8");
     } finally {
         for (const child of children) child.kill("SIGKILL");
         server.close();

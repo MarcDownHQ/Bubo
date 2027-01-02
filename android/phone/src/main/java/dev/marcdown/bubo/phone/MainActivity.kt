@@ -30,7 +30,7 @@ private fun Cast.snapshot() = PlaybackInfo(
     this, tv, state, position, duration(), volume.toFloat(), preview(), controllable(), ::control, ::seek
 ) { link.send("volume", "level", it.toDouble()) }
 
-internal data class TvInfo(val id: String, val name: String, val paired: Boolean, val online: Boolean)
+internal data class TvInfo(val id: String, val name: String, val paired: Boolean, val online: Boolean, val setup: String? = null)
 
 internal data class Pairing(val name: String, val message: Int, val entering: Boolean = false)
 internal data class App(val label: String, val uid: Int)
@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     private var linked by mutableStateOf(false)
     private var browserAsk by mutableStateOf<Bridge.Ask?>(null)
     private var pairing by mutableStateOf<Pairing?>(null)
+    private var guide by mutableStateOf(false)
     private var pairer: Pairer? = null
     private var attempt = 0
     private var shared by mutableStateOf<Uri?>(null)
@@ -55,14 +56,16 @@ class MainActivity : ComponentActivity() {
     private var target: String? = null
 
     private val refresh = Runnable {
-        devices = tvs.list().map { TvInfo(it.id, it.name, it.paired, it.online) }
+        devices = tvs.list().map { TvInfo(it.id, it.name, it.paired, it.online, if (it.id == Nightglass.ID) setup() else null) }
         selected = chosen()?.id().orEmpty()
         redraw.run()
     }
 
     private val redraw = Runnable {
         val service = CastService.running
+        val before = playback
         playback = service?.cast()?.snapshot()
+        if (before == null && playback != null) notice = null
         if (playback == null) CastService.ended?.let {
             notice = getString(errorMessage(it))
             CastService.ended = null
@@ -108,8 +111,14 @@ class MainActivity : ComponentActivity() {
                     pickFile = { target = selected; pick.launch(arrayOf("video/*")) },
                     share = { target = selected; chooseApp() },
                     switchBrowser = ::setBrowser, disconnect = ::disconnect,
-                    stop = { CastService.running?.stop() }
+                    stop = { CastService.running?.stop() }, nightglass = { guide = true }
                 )
+                if (guide) NightglassGuide(setup(), { guide = false }) {
+                    guide = false
+                    tvs.peers.save(Nightglass.peer(getString(R.string.nightglass)))
+                    tvs.changed()
+                    settings.edit().putString(CHOSEN, Nightglass.ID).apply()
+                }
                 pairing?.let { state ->
                     PairingScreen(state, cancel = ::cancelPairing, submit = { pairer?.type(it) })
                 }
@@ -184,6 +193,10 @@ class MainActivity : ComponentActivity() {
         cancelPairing()
         super.onDestroy()
     }
+
+    private fun setup() = tvs.address()?.let {
+        getString(R.string.nightglass_setup, it, Nightglass.code(settings).chunked(4).joinToString(" "))
+    } ?: getString(R.string.nightglass_offline)
 
     private fun chosen() = tvs.peers.find(settings.getString(CHOSEN, "")) ?: tvs.peers.all().singleOrNull()
 

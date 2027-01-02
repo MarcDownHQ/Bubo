@@ -1,6 +1,7 @@
 package dev.marcdown.bubo.phone;
 
 import dev.marcdown.bubo.core.Link;
+import dev.marcdown.bubo.core.Outlet;
 import dev.marcdown.bubo.core.Peers;
 import org.json.JSONObject;
 
@@ -13,13 +14,13 @@ final class Cast implements Link.Events {
     private final CastService service;
     private final Source source;
     private final Browser browser;
-    final Link link;
+    final Outlet link;
     volatile String state = "connecting";
     volatile double volume = .5;
     volatile long position;
     private volatile String reason;
 
-    Cast(CastService service, Link link, Peers.Peer peer, Source source, Browser browser) {
+    Cast(CastService service, Outlet link, Peers.Peer peer, Source source, Browser browser) {
         this.service = service;
         this.link = link;
         this.peer = peer;
@@ -84,6 +85,8 @@ final class Cast implements Link.Events {
         if (source != null) source.slow();
         if (browser != null) browser.send(dev.marcdown.bubo.core.Wire.message("slow"));
     }
+
+    @Override public void volume(double level) { if (source != null) source.volume(level); }
 
     @Override public void stopped(String why) {
         if (source != null) source.close();

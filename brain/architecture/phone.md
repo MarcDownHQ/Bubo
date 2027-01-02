@@ -5,7 +5,8 @@ so both survive the screen turning off. `MainActivity` only shows its state.
 
 ## One cast, three sources
 
-`Cast` joins a core `Link` to whatever feeds it:
+`Cast` joins an `Outlet` to whatever feeds it. The outlet is a core `Link` to a Bubo
+TV, or the [server for Nightglass](nightglass.md#phone-to-nightglass).
 
 | Feed | Class | On `slow` |
 |---|---|---|
