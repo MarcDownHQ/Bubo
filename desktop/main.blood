@@ -52,6 +52,7 @@ fn serve(home: str) needs { Host } fails { Error } {
         let kind = field(msg,"t")
         if kind == "list" { previous = list(mut discovery)?; emit(previous)? }
         if kind == "forget" { forget(field(msg,"id"))?; refresh = 0 }
+        if kind == "nightglass" { invite()?; refresh = 0 }
         if kind == "pair" {
             try { pair(mut discovery, msg, fp, name)? } catch {
                 Error.Eof => fail .Eof,

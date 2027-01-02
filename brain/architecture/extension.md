@@ -60,6 +60,11 @@ Timing is the delicate part:
 
 Multichannel sound is mixed down to stereo.
 
+A cast to Nightglass is steady: `cast.ts` passes that to `capture.ts`, which keeps
+the first size, fits later ones into it, and repeats the last picture on `fill`.
+The helper adds the silence. Volume is applied to the captured sound, because
+nothing on the TV can be controlled.
+
 ## Sources
 
 - [Service worker](../../extension/entrypoints/background.ts)

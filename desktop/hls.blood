@@ -1,0 +1,129 @@
+namespace bridge
+
+const KEPT: u64 = 20
+const PART_US: u64 = 200000
+const SEGMENT_US: u64 = 2000000
+const FIRST_US: u64 = 500000
+const SOUND_LAG_US: u64 = 300000
+const SOUND_SLIP_US: u64 = 30000
+
+struct Part { key: bool, length: u64, data: std.bytes.Bytes }
+
+struct Segment { id: u64, start: u64, first: u64, header: u64, length: u64 = 0, parts: Vec<Part> = [] }
+
+/// A live cast cut into low-latency HLS: a rolling window of segments, each made of short parts.
+struct Live {
+    picture: Picture,
+    sound: bool,
+    segments: Vec<Segment> = [],
+    headers: Vec<std.bytes.Bytes> = [],
+    config: std.bytes.Bytes = std.bytes.Bytes.new(),
+    pictures: Vec<Sample> = [],
+    sounds: Vec<Sample> = [],
+    heard: u64 = 0,
+    parts: u64 = 0,
+    begun: u64 = 0,
+    longest: u64 = SEGMENT_US,
+    fetched: u64 = 0,
+    guesses: u64 = 0,
+}
+
+priv fn Live.hush(mut l: Live, until: u64) {
+    while l.sound && l.heard + OPUS_US <= until {
+        l.sounds.push(Sample { key: true, pts: l.heard, data: std.bytes.Bytes.from_vec(b"\xf8\xff\xfe".to_vec()) })
+        l.heard += OPUS_US
+    }
+}
+
+/// The TV's player locks up when sound goes missing, so gaps become silence and overlaps are dropped.
+fn Live.hear(mut l: Live, pts: u64, data: std.bytes.Bytes) {
+    if l.segments.is_empty() || !l.sound || pts + SOUND_SLIP_US < l.heard { return }
+    if pts > l.heard + SOUND_SLIP_US { l.hush(pts) }
+    l.sounds.push(Sample { key: true, pts: l.heard, data: data.clone() })
+    l.heard += OPUS_US
+}
+
+priv fn Live.cut(mut l: Live, end: u64) {
+    if l.pictures.is_empty() { return }
+    if end > SOUND_LAG_US { l.hush(end - SOUND_LAG_US) }
+    let part = Part { key: l.pictures[0].key, length: end - l.pictures[0].pts, data: fragment(l.parts, l.pictures, end, l.sounds) }
+    let last = l.segments.len() - 1
+    l.segments[last].parts.push(part)
+    l.parts += 1
+    l.pictures.clear()
+    l.sounds.clear()
+}
+
+/// True when the segment is long enough to end at a key frame.
+fn Live.see(mut l: Live, key: bool, pts: u64, data: [u8]) -> bool {
+    let found = units(data)
+    let config = if key { avc(found) } else { std.bytes.Bytes.new() }
+    if l.segments.is_empty() && config.is_empty() { return false }
+    if !l.pictures.is_empty() && pts <= l.pictures[l.pictures.len() - 1].pts { return false }
+    if key {
+        l.cut(pts)
+        if l.segments.is_empty() { l.heard = pts } else {
+            let last = l.segments.len() - 1
+            l.segments[last].length = pts - l.segments[last].start
+            l.longest = std.num.max(l.longest, l.segments[last].length)
+        }
+        if !config.is_empty() && config.view_of() != l.config.view_of() {
+            l.headers.push(movie(l.picture, l.sound, config))
+            l.config = config
+        }
+        l.segments.push(Segment { id: l.begun, start: pts, first: l.parts, header: l.headers.len() - 1 })
+        l.begun += 1
+        if l.segments.len() > KEPT { let _ = l.segments.remove(0) ?? return false }
+    } else if pts - l.pictures[0].pts >= PART_US { l.cut(pts) }
+    l.pictures.push(Sample { key, pts, data: sized(found) })
+    let now = l.segments[l.segments.len() - 1]
+    pts - now.start >= (if now.id == 0 { FIRST_US } else { SEGMENT_US })
+}
+
+/// ExoPlayer fails on a playlist without a finished segment.
+fn Live.reached(l: Live, segment: u64, part: u64) -> bool {
+    if l.begun < 2 { return false }
+    let now = l.segments[l.segments.len() - 1]
+    if now.id == segment { now.parts.len() > part } else { now.id > segment }
+}
+
+priv fn seconds(us: u64) -> str {
+    let rest = "${us % 1000000 + 1000000}"
+    "${us / 1000000}.${rest[1..7]}"
+}
+
+fn Live.playlist(l: Live) -> str {
+    let out = "#EXTM3U\n#EXT-X-VERSION:9\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-TARGETDURATION:${(l.longest + 999999) / 1000000}\n"
+    // A hold-back would let Media3 1.5.1 vary its speed, and leaving a speed below 1 can stop its sound for good.
+    out.push("#EXT-X-PART-INF:PART-TARGET=0.5\n#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES\n#EXT-X-START:TIME-OFFSET=-2.5,PRECISE=YES\n")
+    out.push("#EXT-X-MEDIA-SEQUENCE:${l.segments[0].id}\n#EXT-X-DISCONTINUITY-SEQUENCE:${l.segments[0].header}\n")
+    let header = std.u64.MAX
+    for segment in l.segments {
+        if segment.header != header {
+            if header != std.u64.MAX { out.push("#EXT-X-DISCONTINUITY\n") }
+            header = segment.header
+            out.push("#EXT-X-MAP:URI=\"h${header}.mp4\"\n")
+        }
+        for i in 0..segment.parts.len() {
+            out.push("#EXT-X-PART:DURATION=${seconds(segment.parts[i].length)},URI=\"p${segment.first + i}.m4s\"")
+            out.push(if segment.parts[i].key { ",INDEPENDENT=YES\n" } else { "\n" })
+        }
+        if segment.length > 0 { out.push("#EXTINF:${seconds(segment.length)},\ns${segment.id}.m4s\n") }
+    }
+    out.push("#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"p${l.parts}.m4s\"\n")
+    out
+}
+
+fn Live.file(l: Live, kind: u8, id: u64) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    if kind == 'h' && id < l.headers.len() { return l.headers[id].clone() }
+    for segment in l.segments {
+        if kind == 's' && id == segment.id && segment.length > 0 {
+            for part in segment.parts { out.push_bytes(part.data) }
+        }
+        if kind == 'p' && id >= segment.first && id - segment.first < segment.parts.len() {
+            return segment.parts[id - segment.first].data.clone()
+        }
+    }
+    out
+}

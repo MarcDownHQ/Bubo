@@ -5,7 +5,7 @@ Two independent directions. Setup is in the
 
 | Direction | Pieces |
 |---|---|
-| Phone to Nightglass on a TV | `bubo.wasm`, a Nightglass provider, and a server in the phone app |
+| Phone or Linux browser to Nightglass on a TV | `bubo.wasm`, a Nightglass provider, and a server in the phone app and in `bubo-bridge` |
 | Nightglass on Linux to Bubo TV | `bubo-nightglass`, a native Rust process beside `bubo-bridge` |
 
 ## Phone to Nightglass
@@ -66,6 +66,11 @@ A new H.264 configuration starts a new header after a discontinuity.
 A part that takes more than 400 ms to send lowers the bitrate. After 5 minutes
 without anyone fetching media the cast ends as `lost`. Ten wrong codes block `/status` until
 the next cast.
+
+## Browser on Linux to Nightglass
+
+The extension's capture is already one encoded stream, so `bubo-bridge` serves it
+without decoding. See [the bridge](desktop-bridge.md#nightglass-on-a-tv).
 
 ## Channel to Bubo TV
 

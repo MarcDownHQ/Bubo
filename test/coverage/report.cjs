@@ -13,7 +13,7 @@ function isSource(name) {
   if (/^android\/[^/]+\/src\/test\//.test(name)) return false
   if (/\.(css|html|jar|json|lock|md|png|properties|svg|toml|xml|ya?ml|d\.ts)$/.test(name)) return false
   return path.basename(name) !== '.gitignore' && ![
-    'desktop/bridge_test.blood', 'nightglass/test.sh', 'desktop/package.blood',
+    'desktop/bridge_test.blood', 'desktop/hls_test.blood', 'nightglass/test.sh', 'desktop/package.blood',
     '.agents/skills/brain', '.agents/skills/release', '.betterleaksignore', 'LICENSE',
   ].includes(name)
 }

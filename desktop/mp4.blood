@@ -1,0 +1,198 @@
+namespace bridge
+
+struct Sample { key: bool, pts: u64, data: std.bytes.Bytes }
+
+@derive(Copy)
+struct Picture { width: u32, height: u32 }
+
+const OPUS_US: u64 = 20000
+
+fn units(data: [u8]) -> Vec<Vec<u8>> {
+    let found = Vec.new<Vec<u8>>()
+    let start = std.u64.MAX
+    let zeros = 0u64
+    for i in 0..data.len() {
+        if data[i] == 0 { zeros += 1; continue }
+        if data[i] == 1 && zeros >= 2 {
+            let end = i - std.num.min(zeros, 3)
+            if start < end { found.push(data[start..end].to_vec()) }
+            start = i + 1
+        }
+        zeros = 0
+    }
+    if start < data.len() { found.push(data[start..data.len()].to_vec()) }
+    found
+}
+
+/// The avcC record, or nothing when the key frame does not carry both parameter sets.
+fn avc(units: Vec<Vec<u8>>) -> std.bytes.Bytes {
+    let sps = Vec.new<u8>()
+    let pps = Vec.new<u8>()
+    for unit in units {
+        if sps.is_empty() && unit[0] & 31 == 7 { sps = unit.clone() }
+        if pps.is_empty() && unit[0] & 31 == 8 { pps = unit.clone() }
+    }
+    let out = std.bytes.Bytes.new()
+    if sps.len() < 4 || pps.is_empty() { return out }
+    out.push_byte(1)
+    out.push_bytes(sps[1..4])
+    out.push_bytes([0xffu8, 0xe1])
+    out.push_u16_be(sps.len().to_u16())
+    out.push_bytes(sps)
+    out.push_byte(1)
+    out.push_u16_be(pps.len().to_u16())
+    out.push_bytes(pps)
+    out
+}
+
+fn sized(units: Vec<Vec<u8>>) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    for unit in units {
+        let kind = unit[0] & 31
+        if kind >= 7 && kind <= 9 { continue }
+        out.push_u32_be(unit.len().to_u32())
+        out.push_bytes(unit)
+    }
+    out
+}
+
+priv fn box(mut out: std.bytes.Bytes, kind: str, body: |mut std.bytes.Bytes| -> () from { body }) {
+    let at = out.len()
+    out.push_u32_be(0)
+    out.push_str(kind)
+    body(mut out)
+    let size = std.bytes.Bytes.new()
+    size.push_u32_be((out.len() - at).to_u32())
+    out.copy_from_slice(at, size, 0, 4)
+}
+
+priv fn ints(mut out: std.bytes.Bytes, values: [u32]) {
+    for value in values { out.push_u32_be(value) }
+}
+
+priv fn zeros(mut out: std.bytes.Bytes, count: u64) { out.resize(out.len() + count, 0) }
+
+priv fn matrix(mut out: std.bytes.Bytes) { ints(mut out, [0x10000u32, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000]) }
+
+priv fn sample_entry(mut out: std.bytes.Bytes, picture: Picture, config: [u8]) {
+    if config.is_empty() {
+        box(mut out, "Opus") { mut b =>
+            zeros(mut b, 6)
+            b.push_u16_be(1)
+            zeros(mut b, 8)
+            ints(mut b, [0x20010u32, 0, 48000 << 16])
+            box(mut b, "dOps") { mut d =>
+                d.push_bytes([0u8, 2])
+                d.push_u16_be(312)
+                d.push_u32_be(48000)
+                zeros(mut d, 3)
+            }
+        }
+        return
+    }
+    box(mut out, "avc1") { mut b =>
+        zeros(mut b, 6)
+        b.push_u16_be(1)
+        zeros(mut b, 16)
+        b.push_u16_be(picture.width.to_u16())
+        b.push_u16_be(picture.height.to_u16())
+        ints(mut b, [0x480000u32, 0x480000, 0])
+        b.push_u16_be(1)
+        zeros(mut b, 32)
+        ints(mut b, [0x18ffffu32])
+        box(mut b, "avcC") { mut c => c.push_bytes(config) }
+    }
+}
+
+priv fn track(mut out: std.bytes.Bytes, id: u32, picture: Picture, config: [u8]) {
+    let sound = config.is_empty()
+    box(mut out, "trak") { mut t =>
+        box(mut t, "tkhd") { mut b =>
+            ints(mut b, [7u32, 0, 0, id, 0, 0, 0, 0, 0, if sound { 0x1000000 } else { 0 }])
+            matrix(mut b)
+            ints(mut b, [picture.width << 16, picture.height << 16])
+        }
+        box(mut t, "mdia") { mut m =>
+            box(mut m, "mdhd") { mut b => ints(mut b, [0u32, 0, 0, 1000000, 0, 0x55c40000]) }
+            box(mut m, "hdlr") { mut b =>
+                ints(mut b, [0u32, 0])
+                b.push_str(if sound { "soun" } else { "vide" })
+                zeros(mut b, 13)
+            }
+            box(mut m, "minf") { mut i =>
+                if sound { box(mut i, "smhd") { mut b => ints(mut b, [0u32, 0]) } }
+                else { box(mut i, "vmhd") { mut b => ints(mut b, [1u32, 0, 0]) } }
+                box(mut i, "dinf") { mut d => box(mut d, "dref") { mut r =>
+                    ints(mut r, [0u32, 1])
+                    box(mut r, "url ") { mut b => b.push_u32_be(1) }
+                } }
+                box(mut i, "stbl") { mut s =>
+                    box(mut s, "stsd") { mut b =>
+                        ints(mut b, [0u32, 1])
+                        sample_entry(mut b, picture, config)
+                    }
+                    for kind in ["stts", "stsc", "stco"] { box(mut s, kind) { mut b => ints(mut b, [0u32, 0]) } }
+                    box(mut s, "stsz") { mut b => ints(mut b, [0u32, 0, 0]) }
+                }
+            }
+        }
+    }
+}
+
+fn movie(picture: Picture, sound: bool, config: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    box(mut out, "ftyp") { mut b => b.push_bytes(b"iso6\x00\x00\x00\x00iso6cmfc") }
+    box(mut out, "moov") { mut m =>
+        box(mut m, "mvhd") { mut b =>
+            ints(mut b, [0u32, 0, 0, 1000000, 0, 0x10000, 0x1000000, 0, 0])
+            matrix(mut b)
+            zeros(mut b, 24)
+            b.push_u32_be(3)
+        }
+        track(mut m, 1, picture, config)
+        if sound { track(mut m, 2, Picture { width: 0, height: 0 }, []) }
+        box(mut m, "mvex") { mut x =>
+            box(mut x, "trex") { mut b => ints(mut b, [0u32, 1, 1, 0, 0, 0]) }
+            if sound { box(mut x, "trex") { mut b => ints(mut b, [0u32, 2, 1, 0, 0, 0]) } }
+        }
+    }
+    out
+}
+
+priv fn traf(mut out: std.bytes.Bytes, id: u32, samples: Vec<Sample>, end: u64, offset: u64) {
+    if samples.is_empty() { return }
+    box(mut out, "traf") { mut t =>
+        box(mut t, "tfhd") { mut b => ints(mut b, [0x20000u32, id]) }
+        box(mut t, "tfdt") { mut b =>
+            b.push_u32_be(0x1000000)
+            b.push_u64_be(samples[0].pts)
+        }
+        box(mut t, "trun") { mut b =>
+            ints(mut b, [0x701u32, samples.len().to_u32(), offset.to_u32()])
+            for i in 0..samples.len() {
+                let next = if i + 1 < samples.len() { samples[i + 1].pts } else { end }
+                ints(mut b, [(next - samples[i].pts).to_u32(), samples[i].data.len().to_u32(), if samples[i].key { 0x2000000 } else { 0x1010000 }])
+            }
+        }
+    }
+}
+
+/// One moof and mdat. Pictures last until `end`, sounds always last 20 ms.
+fn fragment(number: u64, pictures: Vec<Sample>, end: u64, sounds: Vec<Sample>) -> std.bytes.Bytes {
+    let tracks = if sounds.is_empty() { 1u64 } else { 2u64 }
+    let media = 32 + tracks * 64 + 12 * (pictures.len() + sounds.len())
+    let shown = 0u64
+    for each in pictures { shown += each.data.len() }
+    let out = std.bytes.Bytes.new()
+    box(mut out, "moof") { mut m =>
+        box(mut m, "mfhd") { mut b => ints(mut b, [0u32, number.to_u32()]) }
+        traf(mut m, 1, pictures, end, media)
+        let heard = if sounds.is_empty() { 0u64 } else { sounds[sounds.len() - 1].pts + OPUS_US }
+        traf(mut m, 2, sounds, heard, media + shown)
+    }
+    box(mut out, "mdat") { mut b =>
+        for each in pictures { b.push_bytes(each.data) }
+        for each in sounds { b.push_bytes(each.data) }
+    }
+    out
+}

@@ -34,6 +34,21 @@ from public addresses. Name decompression only follows pointers backwards, at mo
 `media.blood` holds the bounded queue between the loop and the writer task. See
 [transport.md](transport.md#slow-networks) for the limits.
 
+## Nightglass on a TV
+
+`nightglass.blood` serves a cast over HTTP instead of dialing a TV. The design is
+[the phone's](nightglass.md#finding-the-cast), with the same port, paths and limits.
+The code and path are in `nightglass.json`. Deleting that TV deletes the file.
+
+- `hls.blood` keeps the window of 20 segments, the same as the phone and for the same
+  [reason](nightglass.md#the-stream). `mp4.blood` writes the boxes.
+- Twelve tasks each accept and answer one connection. The main loop feeds the
+  window under a mutex.
+- The page cannot keep time while hidden, so this loop does. After 100 ms without
+  a picture it sends `fill`, and the page encodes its last one again.
+- Missing sound becomes silent Opus packets here, 300 ms behind the picture.
+- The video is paused through `control` until the TV fetches media.
+
 ## The remaining C
 
 | File | Why it is C |
@@ -52,9 +67,13 @@ When Blood's TLS client accepts a certificate and a custom fingerprint check,
 - [Cast](../../desktop/cast.blood)
 - [Discovery](../../desktop/discovery.blood)
 - [Media queue](../../desktop/media.blood)
+- [Nightglass server](../../desktop/nightglass.blood)
+- [Playlist and window](../../desktop/hls.blood)
+- [Fragmented MP4](../../desktop/mp4.blood)
 - [Saved TVs](../../desktop/store.blood)
 - [TLS adapter](../../desktop/native/tls.c)
 - [Profile adapter](../../desktop/native/profile.c)
 - [Unit tests](../../desktop/bridge_test.blood)
+- [Stream tests](../../desktop/hls_test.blood)
 - [Bridge test](../../test/bridge.cjs)
 - [Discovery test](../../test/discovery.cjs)

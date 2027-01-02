@@ -58,8 +58,8 @@ export const capture = (() => {
   const sound = (data: Float32Array<ArrayBuffer>, sampleRate: number, timestamp: number) =>
     new AudioData({format:'f32-planar', sampleRate, numberOfChannels:2, numberOfFrames:data.length / 2, timestamp, data})
 
-  /** Encodes one element's own tracks. send(kind, key, us, bytes) gets each frame, fail(reason) at most one call. */
-  async function start(video: HTMLVideoElement, {send, fail}: Output) {
+  /** Encodes one element's own tracks. send(kind, key, us, bytes) gets each frame, fail(reason) at most one call. A steady capture keeps its first size and can repeat its last picture. */
+  async function start(video: HTMLVideoElement, {send, fail}: Output, steady = false) {
     if (!globalThis.VideoEncoder || typeof MediaStreamTrackProcessor === 'undefined') throw isSecureContext ? 'encoder' : 'insecure'
     if (video.mediaKeys) throw 'protected'
     let stream
@@ -79,11 +79,13 @@ export const capture = (() => {
     }
     const stats = {captured:0, skipped:0, hardware:config.hardwareAcceleration === 'prefer-hardware'}
     const alignPicture = aligner(), alignSound = aligner(true)
-    let running = true, held = video.paused, wantKey = true, lastKey = -Infinity, videoTime = 0, soundTime = 0, encodedTime = 0, rate = 0, size = [videoWidth, videoHeight].join()
+    let running = true, held = video.paused, wantKey = true, lastKey = -Infinity, videoTime = 0, soundTime = 0, encodedTime = 0, rate = 0, loudness = 1, size = [videoWidth, videoHeight].join()
+    let last: VideoFrame | undefined
     const stop = () => {
       if (!running) return
       running = false
       drop()
+      last?.close()
       for (const encoder of [pictures, voices]) if (encoder && encoder.state !== 'closed') encoder.close()
     }
     const broken = (reason: string) => { if (running) { stop(); fail(reason) } }
@@ -123,11 +125,36 @@ export const capture = (() => {
       data.close()
     }
 
+    const [width, height] = fit(videoWidth, videoHeight)
+    const canvas = steady ? new OffscreenCanvas(width, height).getContext('2d')! : undefined
+
+    const show = (frame: VideoFrame, timestamp: number) => {
+      const keyFrame = wantKey || timestamp - lastKey >= KEYFRAME_US
+      if (keyFrame) lastKey = timestamp
+      wantKey = false
+      const moved = new VideoFrame(frame, {timestamp})
+      pictures.encode(moved, {keyFrame})
+      moved.close()
+    }
+
+    const framed = (frame: VideoFrame, timestamp: number) => {
+      if (!canvas || size === [frame.displayWidth, frame.displayHeight].join()) return new VideoFrame(frame, {timestamp})
+      const scale = Math.min(width / frame.displayWidth, height / frame.displayHeight)
+      const across = frame.displayWidth * scale, down = frame.displayHeight * scale
+      canvas.clearRect(0, 0, width, height)
+      canvas.drawImage(frame, (width - across) / 2, (height - down) / 2, across, down)
+      return new VideoFrame(canvas.canvas, {timestamp})
+    }
+
     each<VideoFrame>(picture, async frame => {
       stats.captured++
-      const timestamp = videoTime = alignPicture(frame.timestamp)
+      const timestamp = videoTime = Math.max(videoTime + 1, alignPicture(frame.timestamp))
+      if (steady) {
+        last?.close()
+        last = framed(frame, timestamp)
+      }
       const now = [frame.displayWidth, frame.displayHeight].join()
-      if (now !== size) {
+      if (!steady && now !== size) {
         size = now
         config = await videoConfig(...fit(frame.displayWidth, frame.displayHeight), config.bitrate)
         if (!running) return
@@ -135,13 +162,8 @@ export const capture = (() => {
         wantKey = true
       }
       if (pictures.encodeQueueSize >= QUEUE) return void stats.skipped++
-      const keyFrame = wantKey || timestamp - lastKey >= KEYFRAME_US
-      if (keyFrame) lastKey = timestamp
-      wantKey = false
-      const moved = new VideoFrame(frame, {timestamp})
-      pictures.encode(moved, {keyFrame})
-      moved.close()
-      while (voices && rate && soundTime && timestamp - soundTime > SILENCE_US) {
+      show(last ?? frame, timestamp)
+      while (!steady && voices && rate && soundTime && timestamp - soundTime > SILENCE_US) {
         const frames = Math.round(rate / 50)
         speak(sound(new Float32Array(frames * 2), rate, soundTime))
         soundTime += 20000
@@ -151,14 +173,21 @@ export const capture = (() => {
     if (voice && voices) each<AudioData>(voice, data => {
       const timestamp = Math.max(soundTime, alignSound(data.timestamp))
       soundTime = timestamp + data.numberOfFrames * 1e6 / data.sampleRate
-      speak(sound(stereo(data), data.sampleRate, timestamp))
+      const mixed = stereo(data)
+      if (loudness !== 1) for (let i = 0; i < mixed.length; i++) mixed[i]! *= loudness
+      speak(sound(mixed, data.sampleRate, timestamp))
     }).catch(() => broken('error'))
 
-    const [width, height] = fit(videoWidth, videoHeight)
     return {
       spec:{video:{width, height}, ...voice && {audio:{rate:48000, channels:2}}},
       stats, stop,
       keyframe() { wantKey = true },
+      volume(level: number) { loudness = level },
+      fill() {
+        if (!running || !last || pictures.encodeQueueSize >= QUEUE) return
+        videoTime = Math.max(videoTime + 1, Math.round(performance.now() * 1000))
+        show(last, videoTime)
+      },
       hold(paused: boolean) {
         held = paused
         wantKey = true

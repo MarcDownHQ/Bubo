@@ -37,6 +37,18 @@ The TV had Nightglass 0.17.0 with the Bubo plugin.
 | Browser cast through the phone | Chromium on a computer stood in for Brave on the phone. 30 frames per second for 8 minutes, and pause, resume, seeking and casting again worked. |
 | Network cut of 8 to 50 s | The cast went on by itself in all 14 tries. The TV then stays further behind, up to 21 s after a 20 s cut, until the channel is opened again. A build that kept 12 s instead of 40 froze after an 8 s cut. |
 
+### From a computer to Nightglass on the same TV
+
+Chromium on Linux cast a 1080p test page through the Blood helper.
+
+| Check | Result |
+|---|---|
+| 25 minutes of video | 30 frames per second in 86 of 87 samples, with no sound errors. The other sample showed 26 while the computer was busy with another program. |
+| Leaving the channel | The page's video paused, and went on when the channel was opened again |
+| Sender frozen for 1 and 2 s | Not visible |
+| Sender frozen for 4 and 8 s | The TV paused for 1.9 and 5.4 s, then went on by itself. It stays that much further behind until the channel is opened again. |
+| Network cut of 8 to 20 s | The cast went on by itself in all 7 tries. After 5 s without the TV the page's video pauses, and the TV shows that pause as a still picture once it is back. |
+
 ## Version 2, 2026-12-27
 
 | Check | Result |

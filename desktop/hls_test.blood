@@ -1,0 +1,69 @@
+namespace bridge
+
+fn still(key: bool) -> Vec<u8> {
+    if key { b"\x00\x00\x00\x01\x67\x42\xc0\x29\x00\x00\x01\x68\x05\x06\x00\x00\x01\x65\x01\x02".to_vec() } else { b"\x00\x00\x01\x41\x09".to_vec() }
+}
+
+fn has(data: [u8], needle: [u8]) -> bool { data.len() > 0 && std.bytes.find(data, 0, data.len(), needle) < data.len() }
+
+test "key frames give up their settings and samples keep only the picture" {
+    let found = units(still(true))
+    assert found.len() == 3 && found[2] == b"\x65\x01\x02".to_vec()
+    assert avc(found).view_of() == b"\x01\x42\xc0\x29\xff\xe1\x00\x04\x67\x42\xc0\x29\x01\x00\x03\x68\x05\x06"
+    assert avc(units(still(false))).is_empty()
+    assert sized(found).view_of() == b"\x00\x00\x00\x03\x65\x01\x02"
+    assert units(b"\x01\x02").is_empty()
+}
+
+test "a pause of sound becomes silence and overlaps are dropped" {
+    let live = Live { picture: Picture { width: 640, height: 360 }, sound: true }
+    let voice = std.bytes.Bytes.from_vec(b"\x07\x07".to_vec())
+    live.hear(1000000, voice)
+    assert !live.see(false, 1000000, still(false)) && live.segments.is_empty()
+    let _ = live.see(true, 1000000, still(true))
+    live.hear(1000000, voice)
+    live.hear(1025000, voice)
+    live.hear(1000000, voice)
+    assert live.sounds.len() == 2 && live.sounds[1].pts == 1020000
+    live.hear(1100000, voice)
+    assert live.sounds.len() == 6 && live.sounds[4].data.view_of() == b"\xf8\xff\xfe" && live.heard == 1120000
+    let _ = live.see(false, 1000000, still(false))
+    assert live.pictures.len() == 1
+    let _ = live.see(false, 2000000, still(false))
+    assert live.heard == 1700000 && live.sounds.is_empty()
+}
+
+test "the playlist rolls, names every part and never lets the player change speed" {
+    let live = Live { picture: Picture { width: 640, height: 360 }, sound: false }
+    for i in 0..441 {
+        let due = live.see(i % 20 == 0, 100000 * (i + 1), still(i % 20 == 0))
+        if i == 1 { assert !due && !live.reached(0, 0) }
+        if i == 6 { assert due }
+    }
+    live.hear(1, std.bytes.Bytes.new())
+    assert live.sounds.is_empty() && live.segments.len() == 20 && live.begun == 23
+    let text = live.playlist()
+    assert !text.contains("HOLD-BACK") && text.contains("TIME-OFFSET=-2.5")
+    assert text.contains("#EXT-X-MEDIA-SEQUENCE:3\n") && text.contains("#EXT-X-MAP:URI=\"h0.mp4\"\n")
+    assert text.contains("#EXT-X-PART:DURATION=0.200000,URI=\"p30.m4s\",INDEPENDENT=YES\n") && text.contains("#EXTINF:2.000000,\ns21.m4s\n")
+    assert text.ends_with("#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"p220.m4s\"\n")
+    assert live.reached(21, 99) && !live.reached(22, 0) && !live.reached(23, 0)
+    assert has(live.file('h', 0), "avcC") && !has(live.file('h', 0), "Opus") && live.file('h', 1).is_empty()
+    assert has(live.file('p', 30), "moof") && live.file('p', 29).is_empty() && live.file('p', 220).is_empty()
+    assert live.file('s', 3).len() == live.file('p', 30).len() + live.file('p', 31).len() * 9 && live.file('s', 22).is_empty()
+}
+
+test "new picture settings start a new header" {
+    let live = Live { picture: Picture { width: 640, height: 360 }, sound: true }
+    let _ = live.see(true, 1000000, still(true))
+    let changed = still(true)
+    changed[7] = 0x1f
+    let _ = live.see(true, 3000000, changed)
+    let _ = live.see(true, 5000000, changed)
+    assert live.headers.len() == 2 && has(live.file('h', 1), "Opus")
+    assert live.playlist().contains("#EXT-X-DISCONTINUITY\n#EXT-X-MAP:URI=\"h1.mp4\"\n")
+}
+
+test "a fetch newer than the clock reading is no time ago" {
+    assert since(5, 7) == 0 && since(7, 5) == 2
+}

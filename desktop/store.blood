@@ -30,6 +30,7 @@ fn save(tv: Tv) needs { Native, std.sys.Fs } fails { Error } {
 }
 
 fn forget(id: str) needs { Native, std.sys.Fs } fails { Error } {
+    if id == NIGHTGLASS && door().is_some() { std.sys.Fs.remove("nightglass.json") ?? fail .Storage }
     if id.len() != 16 { return }
     let fd = lock()?
     defer Native.unlock(fd)
@@ -83,5 +84,6 @@ fn list(mut discovery: Discovery) -> str needs { std.sys.Net, std.os.Libc, std.s
             entries.push(Entry { id: s.id.clone(), name: s.name.clone(), paired: false, online: true })
         }
     }
+    if door().is_some() { entries.push(Entry { id: NIGHTGLASS.clone(), name: "Nightglass", paired: true, online: true }) }
     "{\"t\":\"tvs\",\"tvs\":${std.json.encode(entries)}}"
 }

@@ -41,7 +41,7 @@ The helper stores its identity and paired TVs in `$XDG_CONFIG_HOME/bubo` or `~/.
 
 ### Nightglass
 
-If your TV has Nightglass but not Bubo TV, install `dist/bubo.wasm` in Nightglass and [cast to it from your phone](nightglass/README.md#cast-to-nightglass-on-a-tv). Nightglass on Linux can also [cast its channels to Bubo TV](nightglass/README.md#cast-a-nightglass-channel-to-bubo-tv).
+If your TV has Nightglass but not Bubo TV, install `dist/bubo.wasm` in Nightglass and [cast to it from your phone or computer](nightglass/README.md#cast-to-nightglass-on-a-tv). Nightglass on Linux can also [cast its channels to Bubo TV](nightglass/README.md#cast-a-nightglass-channel-to-bubo-tv).
 
 ## Cast a video
 

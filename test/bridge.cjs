@@ -37,7 +37,7 @@ function launch() {
         const {value, done} = await stream.next()
         if (done) throw Error('helper closed waiting for ' + kind)
         if (value.t === kind) return value
-        if (!['state','tvs'].includes(value.t)) throw Error(JSON.stringify(value))
+        if (!['state','tvs','fill','keyframe'].includes(value.t)) throw Error(JSON.stringify(value))
       }
     } finally { clearTimeout(timeout) }
   }
@@ -52,6 +52,64 @@ async function close() {
   child.stdin.end()
   assert.equal((await exited)[0],0)
 }
+/** A cast for Nightglass is fetched over plain HTTP, so everything but the code and the secret path must be refused. */
+async function nightglass(next) {
+  const id = 'nightglass', spec = {video:{width:640,height:360},audio:{rate:48000,channels:2}}
+  send('start',{tv:id,spec})
+  assert.equal((await next('stopped')).reason,'unpaired')
+  send('nightglass')
+  const {code} = await next('nightglass')
+  assert.match(code,/^\d{8}$/)
+  send('nightglass')
+  assert.equal((await next('nightglass')).code,code)
+  send('list')
+  let {tvs} = await next('tvs')
+  if (!tvs.some(tv => tv.id === id)) ({tvs} = await next('tvs'))
+  assert.deepEqual(tvs.filter(tv => tv.id === id),[{id,name:'Nightglass',paired:true,online:true}])
+  send('start',{tv:id,spec:{video:{width:0}}})
+  assert.equal((await next('stopped')).reason,'unsupported')
+  send('start',{tv:id,spec})
+  await next('ready')
+  const key = Buffer.from('0000000167640029000000016805060000000165010203','hex').toString('base64')
+  const picture = (i, k = !(i % 10)) => send('v',{k,p:1e6 + i * 1e5,d:k ? key : Buffer.from('0000014109','hex').toString('base64')})
+  picture(0)
+  assert.equal((await next('control')).action,'pause')
+  await next('fill')
+  send('pause')
+  for (let i = 1; i < 6; i++) picture(i)
+  await next('keyframe')
+  for (let i = 6; i < 26; i++) picture(i)
+  send('a',{k:true,p:1e6,d:'BwcH'})
+  send('volume',{level:.5})
+  send('volume',{level:7})
+  for (let state; state?.volume !== .5; ) state = await next('state')
+  const base = 'http://127.0.0.1:46984', ask = (path, guess = code) => fetch(base + path,{headers:{authorization:'Bearer ' + guess}})
+  assert.equal((await ask('/status','00000000')).status,403)
+  assert.equal((await fetch(base + '/status',{method:'POST'})).status,404)
+  const path = await (await ask('/status')).text(), root = path.slice(0,-'live.m3u8'.length)
+  const list = await (await ask(path)).text()
+  assert.match(list,/#EXT-X-PRELOAD-HINT:TYPE=PART,URI="p\d+\.m4s"/)
+  for (const wrong of ['/','/live.m3u8','/' + '0'.repeat(32) + '/live.m3u8']) assert.equal((await ask(wrong)).status,404,wrong)
+  const coming = /HINT:TYPE=PART,URI="(p\d+\.m4s)"/.exec(list)[1]
+  const waited = ask(root + coming)
+  for (let i = 26; i < 31; i++) picture(i)
+  assert.equal((await waited).status,200,'a part that is about to exist is waited for')
+  assert.equal((await next('control')).action,'play')
+  send('resume')
+  assert.ok((await (await ask(root + 'h0.mp4')).arrayBuffer()).byteLength > 500)
+  for (let state; state?.state !== 'playing'; ) state = await next('state')
+  for (let i = 0; i < 10; i++) await ask('/status','1')
+  assert.equal((await ask('/status')).status,403,'guessing locks the code')
+  send('pair',{address:'127.0.0.1'})
+  assert.equal((await next('failed')).reason,'busy')
+  for (let action; action !== 'pause'; ) ({action} = await next('control'))
+  send('stop')
+  await next('stopped')
+  await assert.rejects(fetch(base + path))
+  send('forget',{id})
+  for (let tvs; !tvs || tvs.some(tv => tv.id === id); ) ({tvs} = await next('tvs'))
+}
+
 async function test() {
   assert.equal(execFileSync(binary, ['version'], {env, encoding:'utf8'}).trim(), '2.0.0')
   for (const arg of ['install', 'unknown']) {
@@ -180,13 +238,12 @@ async function test() {
   next = launch()
   await next('hello')
   send('forget',{id})
-  let listing = await next('tvs')
-  if (listing.tvs.length) listing = await next('tvs')
-  assert.deepEqual(listing.tvs,[])
+  for (let tvs; !tvs || tvs.some(tv => tv.id === id); ) ({tvs} = await next('tvs'))
   send('start',{tv:id,spec})
   assert.equal((await next('stopped')).reason,'unpaired')
+  await nightglass(next)
   await close()
-  console.log('Bridge installation, pairing, dual TLS, reconnect, backpressure and removal passed')
+  console.log('Bridge installation, pairing, dual TLS, reconnect, backpressure, removal and Nightglass passed')
 }
 test().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>{
   child?.kill()

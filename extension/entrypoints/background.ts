@@ -2,7 +2,7 @@ import { connect, type Channel } from '../lib/companion'
 import { everywhere, type Reply, type Request } from '../lib/messages'
 
 const FROM_PAGES = new Set(['v', 'a', 'list', 'start', 'pause', 'resume', 'volume', 'stop'])
-const OWNED = new Set(['ready', 'state', 'control', 'keyframe', 'slow', 'stopped'])
+const OWNED = new Set(['ready', 'state', 'control', 'keyframe', 'slow', 'fill', 'stopped'])
 type Port = chrome.runtime.Port
 
 export default defineBackground(() => {
@@ -10,6 +10,7 @@ export default defineBackground(() => {
   let companion: Promise<Channel | null> | null = null
   let owner: Port | null = null
   let pairing: Port | null = null
+  let asking: Port | null = null
   let idle: ReturnType<typeof setTimeout>
 
   function post(port: Port | null, body: Reply) {
@@ -22,6 +23,7 @@ export default defineBackground(() => {
       post(owner, body)
       if (body.t === 'stopped') owner = null
     } else if (body.t === 'tvs') everyone(body)
+    else if (body.t === 'nightglass') post(asking, body)
     else post(pairing, body)
   }
 
@@ -61,6 +63,7 @@ export default defineBackground(() => {
         if (owner && owner !== port) return post(port, {t:'stopped', reason:'busy'})
         owner = port
       } else if (body.t === 'pair') pairing = port
+      else if (body.t === 'nightglass') asking = port
       else if (FROM_PAGES.has(body.t) && body.t !== 'list' && owner !== port) return
       queue = queue.then(target => { target?.send(body); return target })
     })

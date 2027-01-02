@@ -58,7 +58,8 @@ cast cancels a pairing in progress.
 [Stored state](../operations.md#stored-state) lists the files. The desktop writes
 `identity.pem` to a temporary file and publishes it with `link()`, so two
 browsers starting at once cannot replace each other's key. `tvs.json` changes
-under a file lock and is replaced atomically.
+under a file lock and is replaced atomically. The code and address for
+[Nightglass](desktop-bridge.md#nightglass-on-a-tv) are in `nightglass.json` beside it.
 
 ## Sources
 

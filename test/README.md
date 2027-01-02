@@ -7,6 +7,7 @@
 | Pairing and dual TCP | `node bridge.cjs` | A built helper and OpenSSL CLI |
 | Discovery | `node discovery.cjs` | A built helper, Linux user/network namespaces and iproute2 |
 | Real extension and helper against a test TV | `node browser.cjs /usr/bin/brave` | The files from `./fixtures.sh`, ffmpeg, openssl, the helper in `dist/` and `extension/.output/chrome-mv3/` from `./build.sh` |
+| Real extension and helper, fetched the way Nightglass does | `node nightglass.cjs /usr/bin/chromium`. A number of seconds after the browser keeps a cast open for a real TV. | The same files |
 | Delay to a real TV app | `node live.cjs /usr/bin/brave ADDRESS CODE_FILE 26` | A TV or emulator. Write the code it shows to `CODE_FILE`. |
 | Only the shared app is sent | `node app-share.cjs` | A phone or emulator with two apps built by `subject.sh` |
 | What a stranger can do to the TV app | `node hostile.cjs ADDRESS:46980` | The TV app open and idle |

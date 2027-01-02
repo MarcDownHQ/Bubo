@@ -43,6 +43,10 @@ across files and compares integer counts before rounding. It rejects missing
 sources even when the measured files meet the floor. GitHub shows the missing
 paths and measured counts in the job summary.
 
+Blood test files sit next to the code, so `isSource` in the coverage policy
+excludes each one by name. A new one that is not listed counts as a missing
+report.
+
 JaCoCo covers the Android unit tests, Vitest collects V8 coverage for the
 extension and gcov measures the OpenSSL and profile adapters. LLVM measures the Rust
 plugin's native tests. For the Rust companion, LLVM combines unit test profiles
