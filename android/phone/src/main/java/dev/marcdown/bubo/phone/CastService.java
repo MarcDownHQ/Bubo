@@ -63,6 +63,7 @@ public final class CastService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         LandscapeLock.restore(this);
+        MediaMute.restore(this);
         running = this;
         NotificationManager notifications = getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(new NotificationChannel("active", getString(R.string.channel_active), NotificationManager.IMPORTANCE_LOW));
@@ -74,7 +75,7 @@ public final class CastService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int id) {
         String action = intent == null || intent.getAction() == null ? "" : intent.getAction();
-        foreground(action.equals(SHARE));
+        if (intent != null || browserOn(this)) foreground(action.equals(SHARE));
         switch (action) {
             case FILE -> file(intent.getStringExtra(TV), intent.getData());
             case SHARE -> share(intent);
@@ -89,12 +90,12 @@ public final class CastService extends Service {
             bridge = null;
         }
         rest();
-        return browserOn(this) ? START_STICKY : START_NOT_STICKY;
+        return browserOn(this) || sharing() ? START_STICKY : START_NOT_STICKY;
     }
 
     private void foreground(boolean starting) {
         Cast now = cast;
-        boolean sharing = starting || now != null && !now.controllable();
+        boolean sharing = starting || sharing();
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder note = new Notification.Builder(this, now == null && !sharing ? "ready" : "active").setSmallIcon(dev.marcdown.bubo.core.R.drawable.bubo_mono)
             .setContentTitle(now == null ? getString(R.string.channel_ready) : getString(R.string.now, now.tv)).setContentIntent(open).setOngoing(true);
@@ -103,6 +104,11 @@ public final class CastService extends Service {
         int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
         if (sharing) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
         startForeground(ONGOING, note.build(), type);
+    }
+
+    private boolean sharing() {
+        Cast now = cast;
+        return now != null && !now.controllable();
     }
 
     void main(Runnable work) { handler.post(work); }

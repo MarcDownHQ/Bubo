@@ -99,6 +99,7 @@ public class CastServiceTest {
         assertEquals(Service.START_NOT_STICKY, start(null));
         assertTrue(Shadows.shadowOf(service).isStoppedBySelf());
         assertTrue(Shadows.shadowOf(service).isForegroundStopped());
+        assertNull(Shadows.shadowOf(service).getLastForegroundNotification());
     }
 
     @Test public void browserServiceIsStickyOnlyWhileEnabled() {
@@ -251,7 +252,7 @@ public class CastServiceTest {
              var given = mockStatic(Nightglass.class, CALLS_REAL_METHODS)) {
             Nightglass server = mock(Nightglass.class);
             given.when(() -> Nightglass.open(any())).thenReturn(server);
-            start(share(projection).putExtra(CastService.TV, Nightglass.ID));
+            assertEquals(Service.START_STICKY, start(share(projection).putExtra(CastService.TV, Nightglass.ID)));
             Cast app = service.cast();
             assertSame(server, app.link);
             app.volume(.5);

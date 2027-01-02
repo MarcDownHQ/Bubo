@@ -98,7 +98,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val state = savedInstanceState
         enableEdgeToEdge()
-        if (CastService.running?.cast() == null) LandscapeLock.restore(this)
+        if (CastService.running?.cast() == null) {
+            LandscapeLock.restore(this)
+            MediaMute.restore(this)
+        }
         captureUid = state?.getInt("uid") ?: -1
         landscape = state?.getBoolean(CastService.LANDSCAPE) ?: false
         target = state?.getString("target")
