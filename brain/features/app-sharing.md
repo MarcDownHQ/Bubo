@@ -16,6 +16,12 @@ in `AppSource` does, so it must stay. The microphone is never used, although
 Android names the permission "record audio". The phone's media volume is set to
 zero during the cast and restored afterwards.
 
+`MediaMute` saves that volume before muting, as `LandscapeLock` does for the
+rotation. The service is sticky while sharing, so if Android kills Bubo, the
+restarted service restores both and stops. After an app update Android does not
+restart it, and the next start of Bubo does it. A volume the user chose while
+sharing is kept.
+
 Sound is stamped with the capture time Android reports, because chunks wait in
 the recorder's buffer while the encoders start. Android's own capture path still
 adds about 100 ms on the phone we tested, and does not report it. The AAC encoder
@@ -47,8 +53,11 @@ not run it.
 
 - [App source](../../android/phone/src/main/java/dev/marcdown/bubo/phone/AppSource.java)
 - [Landscape lock](../../android/phone/src/main/java/dev/marcdown/bubo/phone/LandscapeLock.java)
+- [Media mute](../../android/phone/src/main/java/dev/marcdown/bubo/phone/MediaMute.java)
+- [Service](../../android/phone/src/main/java/dev/marcdown/bubo/phone/CastService.java)
 - [Activity](../../android/phone/src/main/java/dev/marcdown/bubo/phone/MainActivity.kt)
 - [Rotation tests](../../android/phone/src/test/java/dev/marcdown/bubo/phone/LandscapeLockTest.java)
+- [Volume tests](../../android/phone/src/test/java/dev/marcdown/bubo/phone/MediaMuteTest.java)
 - [Source tests](../../android/phone/src/test/java/dev/marcdown/bubo/phone/MediaSourceTest.java)
 - [Isolation exercise](../../test/app-share.cjs)
 - [Test app](../../test/subject/Subject.java)

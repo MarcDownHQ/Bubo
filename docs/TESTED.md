@@ -17,6 +17,8 @@ The TV was a TCL running Android 8.0 on 5 GHz Wi-Fi. The phone was a Galaxy A55 
 
 A build of 2027-01-02 played a video file for 4 minutes and a shared app for 10, both at about 30 frames per second. The remote's pause, skip and stop worked. Sound quality and lip sync were not checked.
 
+On an Android 16 emulator, Bubo was killed while it shared an app. Android restarted it about 2 seconds later, and the phone's volume and rotation were back.
+
 ### From the phone to Nightglass on the same TV
 
 The TV had Nightglass 0.17.0 with the Bubo plugin.

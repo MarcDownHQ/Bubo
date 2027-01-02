@@ -18,6 +18,10 @@ Starting a second cast is refused with `busy`. During a cast the service holds a
 wake lock, for at most 12 hours, and a low-latency Wi-Fi lock. It stops itself
 when there is neither a cast nor browser casting.
 
+Android restarts the service after killing it only while browser casting is on or
+an app is being shared. After a kill during sharing it just [puts the volume and
+rotation back](../features/app-sharing.md) and stops.
+
 ## Finding and reaching a TV
 
 `Tvs` merges paired TVs with those `NsdManager` sees, and resolves services one

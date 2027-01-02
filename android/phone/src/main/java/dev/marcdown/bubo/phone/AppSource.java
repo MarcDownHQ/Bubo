@@ -32,14 +32,13 @@ final class AppSource implements Source {
     private final MediaProjection projection;
     private final int uid;
     private final boolean landscape;
-    private boolean locked;
+    private boolean locked, muted;
     private volatile boolean running = true;
     private VideoEncoder video;
     private AudioEncoder audio;
     private AudioRecord record;
     private VirtualDisplay display;
     private Outlet link;
-    private int volume = -1;
     private final AudioTimestamp captured = new AudioTimestamp();
     private long clock, frames;
 
@@ -89,9 +88,7 @@ final class AppSource implements Source {
             .setBufferSizeInBytes(AudioEncoder.RATE / 2).build();
         audio = new AudioEncoder();
         record.startRecording();
-        AudioManager manager = context.getSystemService(AudioManager.class);
-        volume = manager.getStreamVolume(AudioManager.STREAM_MUSIC);
-        manager.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
+        muted = MediaMute.acquire(context);
     }
 
     private void pumpAudio() { while (running) audio.encode(record::read, this::stamp, link); }
@@ -142,7 +139,7 @@ final class AppSource implements Source {
         running = false;
         if (video != null) video.close();
         if (locked) LandscapeLock.restore(context);
-        if (volume >= 0) context.getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0);
+        if (muted) MediaMute.restore(context);
         projection.stop();
         new Thread(() -> {
             try { Thread.sleep(300); } catch (InterruptedException ignored) {}
